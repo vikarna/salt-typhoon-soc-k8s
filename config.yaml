@@ -1,0 +1,31 @@
+environment:
+  name: "jio-salt-typhoon-prod-aws"
+  vlan_id: 792
+  subnet: "10.58.250.64/26"
+  phase: "PHASE_1_ADVISORY_ONLY"
+
+splunk:
+  mcp_url: "http://localhost:8090/mcp"
+  default_earliest: "-24h"
+  default_latest: "now"
+  timeout_seconds: 45
+  indexes:
+    network: "network"
+    netflow: "netflow"
+
+llm:
+  base_url: "bedrock"
+  model_name: "amazon.nova-lite-v1:0"
+  temperature: 0.1
+  max_tokens: 1200
+
+orchestrator:
+  max_workers: 4
+  enabled_ttps:
+    - "ST-TTP-1"
+    - "ST-TTP-2"
+    - "ST-TTP-3"
+    - "ST-TTP-4"
+    - "ST-TTP-5"
+    - "ST-TTP-6"
+    - "ST-TTP-7"
