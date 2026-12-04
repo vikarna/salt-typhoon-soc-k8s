@@ -10,7 +10,7 @@ from app.config_loader import load_config
 from app.orchestrator import AgentOrchestrator
 from app.models import ScanResponse
 from app.store import AdvisoryStore
-from app.simulator import emit_ttp_events
+from app.simulator import emit_ttp_events, VALID_SCENARIOS
 
 config = load_config()
 store = AdvisoryStore()
@@ -95,9 +95,8 @@ def health():
 @app.post("/simulate/{ttp_id}")
 def simulate_telemetry(ttp_id: str):
     ttp = ttp_id.upper()
-    valid = {"ALL", "ST-TTP-1", "ST-TTP-2", "ST-TTP-3", "ST-TTP-4", "ST-TTP-5", "ST-TTP-6", "ST-TTP-7"}
-    if ttp not in valid:
-        raise HTTPException(status_code=400, detail=f"Invalid ttp_id: {ttp_id}")
+    if ttp not in VALID_SCENARIOS:
+        raise HTTPException(status_code=400, detail=f"Invalid scenario id: {ttp_id}")
     counts = emit_ttp_events(ttp)
     return {"status": "emitted_to_splunk_monitor", "ttp_id": ttp, "events_written": counts}
 

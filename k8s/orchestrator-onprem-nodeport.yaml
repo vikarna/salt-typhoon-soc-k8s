@@ -1,0 +1,181 @@
+# On-Prem K8s Service (NodePort instead of AWS LoadBalancer)
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  labels:
+    app: "orchestrator-ui"
+  name: "orchestrator-ui"
+  namespace: "ai-netsecops"
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: "orchestrator-ui"
+  strategy:
+    rollingUpdate:
+      maxSurge: "25%"
+      maxUnavailable: "25%"
+    type: "RollingUpdate"
+  template:
+    metadata:
+      labels:
+        app: "orchestrator-ui"
+    spec:
+      containers:
+        - env:
+            - name: "LLM_BASE_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_BASE_URL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_PROVIDER"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_PROVIDER"
+                  name: "salt-typhoon-config"
+            - name: "LLM_TEMPERATURE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_TEMPERATURE"
+                  name: "salt-typhoon-config"
+            - name: "LOG_LEVEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LOG_LEVEL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_LATEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_LATEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETWORK"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETWORK"
+                  name: "salt-typhoon-config"
+            - name: "SIMULATOR_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SIMULATOR_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_EARLIEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_EARLIEST"
+                  name: "salt-typhoon-config"
+            - name: "AGENT_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "AGENT_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MODEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MODEL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETFLOW"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETFLOW"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_VERIFY_SSL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_VERIFY_SSL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "BEDROCK_REGION"
+              valueFrom:
+                configMapKeyRef:
+                  key: "BEDROCK_REGION"
+                  name: "salt-typhoon-config"
+            - name: "ENVIRONMENT_NAME"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ENVIRONMENT_NAME"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MAX_TOKENS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MAX_TOKENS"
+                  name: "salt-typhoon-config"
+            - name: "LLM_RETRIES"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_RETRIES"
+                  name: "salt-typhoon-config"
+            - name: "DEPLOYMENT_PHASE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "DEPLOYMENT_PHASE"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_ACI"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_ACI"
+                  name: "salt-typhoon-config"
+            - name: "ORCHESTRATOR_MAX_WORKERS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ORCHESTRATOR_MAX_WORKERS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_DNS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_DNS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_FIREWALL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_FIREWALL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_THREAT_ACTIVITY"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_THREAT_ACTIVITY"
+                  name: "salt-typhoon-config"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/orchestrator-ui:2.2.0"
+          imagePullPolicy: "IfNotPresent"
+          name: "orchestrator-ui"
+          ports:
+            - containerPort: 8080
+              protocol: "TCP"
+          resources: {}
+          terminationMessagePath: "/dev/termination-log"
+          terminationMessagePolicy: "File"
+          envFrom:
+            - secretRef:
+                name: "ai-netsecops-secrets"
+                optional: true
+      dnsPolicy: "ClusterFirst"
+      restartPolicy: "Always"
+      schedulerName: "default-scheduler"
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  labels:
+    app: "orchestrator-ui"
+  name: "orchestrator-ui"
+  namespace: "ai-netsecops"
+spec:
+  ports:
+    - port: 80
+      protocol: "TCP"
+      targetPort: 8080
+  selector:
+    app: "orchestrator-ui"
+  type: "NodePort"

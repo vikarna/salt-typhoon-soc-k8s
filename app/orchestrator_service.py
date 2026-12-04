@@ -1,6 +1,7 @@
 """Orchestrator & Executive SOC Dashboard microservice for Kubernetes/EKS.
-Fans out concurrent /analyze HTTP requests to the 7 independent Salt Typhoon
-agent Services, aggregates results into SQLite, and serves the live SOC UI."""
+Fans out concurrent /analyze HTTP requests to all 17 independent AI-NetSecOps
+agent Services (7 Salt Typhoon + 9 RJIL Customer Use Cases + Aegis Talos/MISP),
+aggregates results into SQLite, and serves the live SOC UI."""
 import os
 import time
 import uuid
@@ -19,6 +20,7 @@ DEPLOYMENT_PHASE = os.getenv("DEPLOYMENT_PHASE", "PHASE_1_ADVISORY_ONLY")
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "bedrock")
 LLM_MODEL = os.getenv("LLM_MODEL", "amazon.nova-lite-v1:0")
 AGENT_TIMEOUT = float(os.getenv("AGENT_TIMEOUT_SECONDS", "90"))
+MAX_WORKERS = int(os.getenv("ORCHESTRATOR_MAX_WORKERS", "6"))
 DEFAULT_EARLIEST = os.getenv("SPLUNK_DEFAULT_EARLIEST", "-24h")
 DEFAULT_LATEST = os.getenv("SPLUNK_DEFAULT_LATEST", "now")
 SIMULATOR_URL = os.getenv("SIMULATOR_URL", "").rstrip("/")
@@ -31,6 +33,16 @@ DEFAULT_AGENTS = [
     ("ST-TTP-5", "Telemetry Integrity Agent", "http://agent-st-ttp-5:8080"),
     ("ST-TTP-6", "IAM & Integrity Agent", "http://agent-st-ttp-6:8080"),
     ("ST-TTP-7", "Protocol & Config Integrity Agent", "http://agent-st-ttp-7:8080"),
+    ("UC-08", "IP/MPLS Config & Data Exfiltration Agent", "http://agent-uc-08:8080"),
+    ("UC-10", "IP/MPLS Lateral & Mgmt Access Agent", "http://agent-uc-10:8080"),
+    ("UC-11", "ACI / NX-OS Contract & ACL Security Agent", "http://agent-uc-11:8080"),
+    ("UC-12", "ACI Unauthorized APIC API Agent", "http://agent-uc-12:8080"),
+    ("UC-13", "NX-OS Guest Shell Misuse Agent", "http://agent-uc-13:8080"),
+    ("UC-18", "FTD / FMC & Threat Intel C2 Agent", "http://agent-uc-18:8080"),
+    ("UC-19", "FTD / FMC VPN Credential Abuse Agent", "http://agent-uc-19:8080"),
+    ("UC-20", "FTD / FMC Firewall Resilience Agent", "http://agent-uc-20:8080"),
+    ("UC-26", "Identity & Access Password Spraying Agent", "http://agent-uc-26:8080"),
+    ("AEGIS", "Aegis Cisco Talos -> Jio MISP Threat Intel Agent", "http://agent-aegis:8080"),
 ]
 
 AGENT_ENDPOINTS: Dict[str, Tuple[str, str]] = {}
@@ -42,8 +54,8 @@ store = AdvisoryStore(db_path=os.getenv("SALT_TYPHOON_DB_PATH", "/data/advisorie
 STATIC_INDEX = Path(__file__).resolve().parent / "static" / "index.html"
 
 app = FastAPI(
-    title="AI-NetSecOps Salt Typhoon Orchestrator & SOC UI (EKS / K8s)",
-    version="2.1.0",
+    title="AI-NetSecOps 17-Agent SOC Orchestrator & UI (EKS / On-Prem K8s)",
+    version="2.2.0",
 )
 
 
@@ -85,7 +97,7 @@ def _run_distributed_scan(ttp_filter: Optional[str], earliest: Optional[str], la
     statuses: List[AgentRunStatus] = []
     advisories: List[AgentAdvisory] = []
 
-    with ThreadPoolExecutor(max_workers=len(targets) or 1) as pool:
+    with ThreadPoolExecutor(max_workers=min(MAX_WORKERS, len(targets) or 1)) as pool:
         futs = [pool.submit(_call_agent, tid, name, url, eff_earliest, eff_latest) for tid, name, url in targets]
         for fut in as_completed(futs):
             st, adv = fut.result()
@@ -93,8 +105,9 @@ def _run_distributed_scan(ttp_filter: Optional[str], earliest: Optional[str], la
             if adv is not None:
                 advisories.append(adv)
 
-    statuses.sort(key=lambda x: x.ttp_id)
-    advisories.sort(key=lambda x: x.ttp_id)
+    order = {tid: idx for idx, (tid, _, _) in enumerate(DEFAULT_AGENTS)}
+    statuses.sort(key=lambda x: order.get(x.ttp_id, 999))
+    advisories.sort(key=lambda x: order.get(x.ttp_id, 999))
     scan = ScanResponse(
         scan_id=f"SCAN-{uuid.uuid4().hex[:10]}",
         started_at=started_at,
@@ -123,8 +136,8 @@ def dashboard():
 def health():
     return {
         "status": "ok",
-        "version": "2.1.0",
-        "topology": "kubernetes_7_microservices",
+        "version": "2.2.0",
+        "topology": "kubernetes_17_microservices",
         "environment": ENVIRONMENT_NAME,
         "phase": DEPLOYMENT_PHASE,
         "splunk_mode": "live_mcp",
@@ -155,7 +168,7 @@ def scan_all(earliest: Optional[str] = Query(default=None), latest: Optional[str
 def scan_one(ttp_id: str, earliest: Optional[str] = Query(default=None), latest: Optional[str] = Query(default=None)):
     res = _run_distributed_scan(ttp_id.upper(), earliest, latest)
     if res.total_agents_run == 0:
-        raise HTTPException(status_code=404, detail=f"TTP {ttp_id} not found")
+        raise HTTPException(status_code=404, detail=f"Use case {ttp_id} not found")
     return res
 
 

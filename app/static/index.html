@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI-NetSecOps — Salt Typhoon Defense (Live AWS)</title>
+  <title>AI-NetSecOps — 17-Agent Live SOC (Salt Typhoon + RJIL PoC v2.0)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,11 +23,6 @@
   </script>
   <style>
     body { background-color: #F8FAFC; color: #0F172A; -webkit-font-smoothing: antialiased; }
-    .map-grid-bg { background-color: #FFFFFF; background-image: radial-gradient(#CBD5E1 1px, transparent 1px); background-size: 20px 20px; }
-    @keyframes dashFlow { to { stroke-dashoffset: -28; } }
-    .flow-line { stroke-dasharray: 8 6; animation: dashFlow 0.9s linear infinite; }
-    @keyframes pulseRing { 0% { transform: scale(1); opacity: 0.75; } 100% { transform: scale(1.42); opacity: 0; } }
-    .node-pulse { transform-box: fill-box; transform-origin: center; animation: pulseRing 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
     pre::-webkit-scrollbar { height: 6px; width: 6px; }
     pre::-webkit-scrollbar-track { background: #0F172A; }
     pre::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
@@ -35,285 +30,121 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- HEADER -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <div class="flex items-center gap-3.5">
         <div class="w-10 h-10 rounded-xl bg-navy-900 flex items-center justify-center shadow-sm shrink-0">
-          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <path d="M12 2.5L4 6v5.5c0 5.1 3.4 9.7 8 11 4.6-1.3 8-5.9 8-11V6l-8-3.5z" fill="rgba(45, 212, 191, 0.16)" stroke="#38BDF8"/>
             <circle cx="12" cy="9.5" r="1.6" fill="#FFFFFF" stroke="none"/>
             <circle cx="8.5" cy="14" r="1.3" fill="#2DD4BF" stroke="none"/>
             <circle cx="15.5" cy="14" r="1.3" fill="#2DD4BF" stroke="none"/>
-            <path d="M12 11.1L9.4 13.1M12 11.1l2.6 2M9.8 14h4.4" stroke="#E2E8F0" stroke-width="1.3"/>
           </svg>
         </div>
         <div>
           <div class="flex items-center gap-2.5 flex-wrap">
-            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-navy-900 leading-none">AI-NetSecOps</h1>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-navy-900 leading-none">AI-NetSecOps v2.2</h1>
             <span class="hidden sm:inline-block h-4 w-px bg-slate-300"></span>
-            <span class="text-xs sm:text-sm font-semibold text-slate-600">Salt Typhoon (CISA AA25-239A) Defense</span>
-            <span id="liveModeBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>LIVE SPLUNK MCP + BEDROCK
+            <span class="text-xs sm:text-sm font-semibold text-slate-600">7 Salt Typhoon TTPs + 9 RJIL Customer UCs + Aegis Talos/MISP</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>17 LIVE K8S AGENTS
             </span>
           </div>
-          <p class="text-xs text-slate-500 mt-0.5">Production 7-Agent Reasoning Layer &nbsp;|&nbsp; Real Splunk Enterprise 10.6.2.5 + Official MCP + Amazon Bedrock</p>
+          <p class="text-xs text-slate-500 mt-0.5">Portable EKS &amp; On-Prem K8s Microservices &nbsp;|&nbsp; Live Splunk MCP + Variable LLM API</p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
-        <a href="/docs" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700">
-          API / Swagger &rarr;
-        </a>
-        <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200" role="group">
-          <button id="btnPhase1" onclick="setPhase(1)" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-navy-900 text-white shadow-sm">
-            Phase 1: Advisory Only
-          </button>
-          <button id="btnPhase2" onclick="setPhase(2)" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
-            Phase 2: Governed Containment
-          </button>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <a href="/docs" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700">Swagger / API &rarr;</a>
+        <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200">
+          <button id="btnPhase1" onclick="setPhase(1)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 text-white shadow-sm">Phase 1: Advisory Only</button>
+          <button id="btnPhase2" onclick="setPhase(2)" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">Phase 2: Governed Approval</button>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- MAIN -->
   <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 space-y-4">
-
     <!-- KPI BAR -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-      <div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm flex items-start justify-between">
-        <div>
-          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Live Detection Latency</p>
-          <div class="flex items-baseline gap-2 mt-1">
-            <span id="kpiLatency" class="text-2xl font-extrabold text-navy-900">--</span>
-            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Real MCP + LLM</span>
-          </div>
-          <p class="text-xs text-slate-500 mt-1">End-to-end Splunk SPL + Bedrock triage</p>
+      <div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Live Scan Latency</p>
+        <div class="flex items-baseline gap-2 mt-1">
+          <span id="kpiLatency" class="text-2xl font-extrabold text-navy-900">--</span>
+          <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Live MCP + LLM</span>
         </div>
-        <div class="w-9 h-9 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
-        </div>
+        <p class="text-xs text-slate-500 mt-1">Parallel fan-out across K8s pods</p>
       </div>
-
-      <div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm flex items-start justify-between">
-        <div>
-          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Live TTPs Caught</p>
-          <div class="flex items-baseline gap-2 mt-1">
-            <span id="kpiDetectedCount" class="text-2xl font-extrabold text-navy-900">0 / 7 Caught</span>
-            <span id="kpiCoverageBadge" class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">Splunk Live</span>
-          </div>
-          <p class="text-xs text-slate-500 mt-1">Verified from index=network &amp; netflow</p>
+      <div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Use Cases Caught</p>
+        <div class="flex items-baseline gap-2 mt-1">
+          <span id="kpiDetectedCount" class="text-2xl font-extrabold text-navy-900">0 / 17 Caught</span>
+          <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">Runbook v2</span>
         </div>
-        <div class="w-9 h-9 rounded-lg bg-sky-50 text-sky-700 flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-        </div>
+        <p class="text-xs text-slate-500 mt-1">6 live Splunk indexes + 4 lookups</p>
       </div>
-
-      <div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm flex items-start justify-between">
-        <div>
-          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">SQLite Audit Trail</p>
-          <div class="flex items-baseline gap-2 mt-1">
-            <span id="kpiAuditCount" class="text-2xl font-extrabold text-navy-900">0 Advisories</span>
-            <span id="kpiScanCount" class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">0 scans</span>
-          </div>
-          <p id="kpiModelInfo" class="text-xs text-slate-500 mt-1">Amazon Bedrock Nova Lite</p>
+      <div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">SQLite Audit Trail</p>
+        <div class="flex items-baseline gap-2 mt-1">
+          <span id="kpiAuditCount" class="text-2xl font-extrabold text-navy-900">0 Advisories</span>
+          <span id="kpiScanCount" class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">0 scans</span>
         </div>
-        <div class="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/></svg>
-        </div>
+        <p id="kpiModelInfo" class="text-xs text-slate-500 mt-1">Loading LLM info...</p>
       </div>
-
-      <div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm flex items-start justify-between">
-        <div>
-          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Operational Risk</p>
-          <div class="flex items-baseline gap-2 mt-1">
-            <span id="kpiRiskValue" class="text-2xl font-extrabold text-teal-700">Zero Prod Impact</span>
-          </div>
-          <p id="kpiRiskSubtext" class="text-xs text-slate-500 mt-1">Read-Only Splunk MCP &amp; Dry-Run Advisories</p>
+      <div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Operational Risk</p>
+        <div class="flex items-baseline gap-2 mt-1">
+          <span id="kpiRiskValue" class="text-2xl font-extrabold text-teal-700">Zero Prod Impact</span>
         </div>
-        <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        </div>
+        <p id="kpiRiskSubtext" class="text-xs text-slate-500 mt-1">Read-Only Splunk MCP &amp; Dry-Run Advisories</p>
       </div>
     </section>
 
-    <!-- STEPPER & LIVE ACTION CONTROLS -->
-    <section class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-      <div id="stepperContainer" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 flex-1"></div>
-
-      <div class="flex flex-wrap items-center gap-2 shrink-0 pt-2 xl:pt-0 xl:pl-3 border-t xl:border-t-0 xl:border-l border-slate-200">
-        <button id="btnRunCurrent" onclick="runLiveTtp(currentIndex, true)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-sm transition-colors">
-          Simulate + Live Scan TTP
-        </button>
-        <button id="btnScanAll" onclick="runLiveScanAll(false)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold shadow-sm transition-colors">
-          Scan All 7 Live (Splunk)
-        </button>
-        <button id="btnSimAll" onclick="runLiveScanAll(true)" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors">
-          Simulate All 7 + Scan
-        </button>
+    <!-- ACTION BAR -->
+    <section class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnRunCurrent" onclick="runLiveScenario(currentId, true)" class="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-sm">Simulate + Live Scan Selected</button>
+        <button id="btnScanCurrent" onclick="runLiveScenario(currentId, false)" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">Re-Query Selected</button>
+        <button id="btnScanAll" onclick="runLiveScanAll(false)" class="px-3.5 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold shadow-sm">Scan All 17 Live (Splunk)</button>
+        <button id="btnSimAll" onclick="runLiveScanAll(true)" class="px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold shadow-sm">Simulate All 17 + Live Scan</button>
       </div>
+      <span id="liveBanner" class="text-xs font-semibold text-slate-600">Select any of the 17 agents below to inspect live Splunk MCP traces &amp; recommendations.</span>
     </section>
 
-    <!-- MAIN TWO-COLUMN STAGE -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+    <!-- TWO-COLUMN STAGE -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- LEFT: 17-AGENT MATRIX -->
+      <div class="lg:col-span-5 space-y-3">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-navy-900 mb-2.5">Salt Typhoon TTPs (CISA AA25-239A) — 7 Agents</h2>
+          <div id="gridST" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-teal-800 mb-2.5">RJIL Shortlisted Customer Use Cases &amp; Aegis Talos — 10 Agents</h2>
+          <div id="gridUC" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+      </div>
 
-      <!-- LEFT COLUMN: ANIMATED SERVICE PROVIDER NETWORK MAP -->
+      <!-- RIGHT: LIVE EXECUTIVE BRIEFING & EVIDENCE -->
       <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
-        <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
-          <div class="flex items-center gap-2.5">
-            <h2 class="text-sm font-bold text-navy-900">Service Provider Network Topology</h2>
-            <span id="stagePill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-              <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span> Ready — Select a TTP or Scan
-            </span>
-          </div>
-          <button onclick="runLiveTtp(currentIndex, false)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-navy-900 bg-white border border-slate-200 hover:bg-slate-50">
-            Re-Query Live Splunk
-          </button>
-        </div>
-
-        <div class="relative flex-1 map-grid-bg p-3 flex flex-col justify-center min-h-[380px] sm:min-h-[430px]">
-          <svg id="networkSvg" viewBox="0 0 820 445" class="w-full h-auto max-h-[460px] select-none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626" /></marker>
-              <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706" /></marker>
-              <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0284C7" /></marker>
-              <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" /></marker>
-              <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/></filter>
-            </defs>
-
-            <rect x="14" y="12" width="792" height="252" rx="12" fill="rgba(248, 250, 252, 0.55)" stroke="#E2E8F0" stroke-width="1" />
-            <text x="28" y="32" font-size="10" font-weight="700" fill="#64748B" letter-spacing="0.08em">SERVICE PROVIDER NETWORK &amp; TELEMETRY GENERATOR (LIVE SPLUNK INPUTS)</text>
-
-            <rect x="14" y="276" width="792" height="156" rx="12" fill="rgba(240, 249, 255, 0.5)" stroke="#BAE6FD" stroke-width="1" />
-            <text x="28" y="296" font-size="10" font-weight="700" fill="#0369A1" letter-spacing="0.08em">AWS LIVE SPLUNK 10.6.2.5 (OFFICIAL MCP) &amp; AMAZON BEDROCK 7-AGENT LAYER</text>
-
-            <g stroke="#CBD5E1" stroke-width="2" fill="none">
-              <line x1="158" y1="98" x2="277" y2="98" stroke-dasharray="4 4" />
-              <line x1="393" y1="98" x2="507" y2="98" />
-              <path d="M 623 98 L 718 98 Q 730 98 730 110 L 730 156" />
-              <line x1="312" y1="128" x2="215" y2="195" />
-              <line x1="518" y1="126" x2="232" y2="212" stroke-opacity="0.65" />
-              <path d="M 228 228 L 352 332" stroke-opacity="0.7" />
-              <line x1="342" y1="132" x2="395" y2="318" stroke-opacity="0.7" />
-              <line x1="548" y1="132" x2="432" y2="318" stroke-opacity="0.7" />
-              <line x1="468" y1="354" x2="582" y2="354" stroke="#94A3B8" stroke-width="2.2" />
-            </g>
-
-            <g id="animatedPathsLayer"></g>
-
-            <g id="node-attacker" transform="translate(100, 98)">
-              <circle class="pulse-ring hidden" cx="0" cy="0" r="34" fill="none" stroke="#DC2626" stroke-width="2.5"/>
-              <rect class="node-box" x="-58" y="-30" width="116" height="60" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.8" filter="url(#softShadow)"/>
-              <circle cx="-36" cy="0" r="14" fill="#FEE2E2"/>
-              <g transform="translate(-44, -8)" stroke="#DC2626" stroke-width="1.8" fill="none"><rect x="2" y="3" width="12" height="8" rx="1.5"/><path d="M5 14h6M8 11v3"/></g>
-              <text x="-15" y="-5" font-size="10.5" font-weight="700" fill="#0F172A">Attacker Sim</text>
-              <text x="-15" y="9" font-size="9" font-weight="500" fill="#64748B">Log Emitter</text>
-              <text x="-15" y="20" font-size="8.5" fill="#94A3B8">VLAN 792</text>
-            </g>
-
-            <g id="node-peA" transform="translate(335, 98)">
-              <circle class="pulse-ring hidden" cx="0" cy="0" r="34" fill="none" stroke="#DC2626" stroke-width="2.5"/>
-              <rect class="node-box" x="-58" y="-30" width="116" height="60" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.8" filter="url(#softShadow)"/>
-              <circle cx="-36" cy="0" r="14" fill="#EFF6FF"/>
-              <g transform="translate(-44, -8)" stroke="#0B2E59" stroke-width="1.7" fill="none"><circle cx="8" cy="8" r="6.5"/><path d="M5 5l6 6M11 5l-6 6"/></g>
-              <text x="-15" y="-5" font-size="10.5" font-weight="700" fill="#0F172A">PE Router A</text>
-              <text x="-15" y="9" font-size="8.5" font-weight="500" fill="#475569">pe-router-mum-01</text>
-              <text x="-15" y="20" font-size="8.5" fill="#94A3B8">Cisco IOS-XE</text>
-            </g>
-
-            <g id="node-coreB" transform="translate(565, 98)">
-              <circle class="pulse-ring hidden" cx="0" cy="0" r="34" fill="none" stroke="#DC2626" stroke-width="2.5"/>
-              <rect class="node-box" x="-58" y="-30" width="116" height="60" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.8" filter="url(#softShadow)"/>
-              <circle cx="-36" cy="0" r="14" fill="#EFF6FF"/>
-              <g transform="translate(-44, -8)" stroke="#0B2E59" stroke-width="1.7" fill="none"><circle cx="8" cy="8" r="6.5"/><path d="M5 5l6 6M11 5l-6 6"/></g>
-              <text x="-15" y="-5" font-size="10.5" font-weight="700" fill="#0F172A">Core / IBR B</text>
-              <text x="-15" y="9" font-size="8.5" font-weight="500" fill="#475569">ibr-chn-02 / xr-01</text>
-              <text x="-15" y="20" font-size="8.5" fill="#94A3B8">Cisco IOS-XR</text>
-            </g>
-
-            <g id="node-aci" transform="translate(730, 192)">
-              <circle class="pulse-ring hidden" cx="0" cy="0" r="34" fill="none" stroke="#DC2626" stroke-width="2.5"/>
-              <rect class="node-box" x="-60" y="-32" width="120" height="64" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.8" filter="url(#softShadow)"/>
-              <circle cx="-38" cy="0" r="14" fill="#F1F5F9"/>
-              <g transform="translate(-46, -8)" stroke="#334155" stroke-width="1.7" fill="none"><rect x="2" y="2" width="12" height="5" rx="1"/><rect x="2" y="9" width="12" height="5" rx="1"/></g>
-              <text x="-17" y="-6" font-size="10.5" font-weight="700" fill="#0F172A">Cisco ACI</text>
-              <text x="-17" y="8" font-size="8.5" font-weight="500" fill="#475569">&amp; Target VMs</text>
-              <text x="-17" y="20" font-size="8.5" fill="#94A3B8">Datacenter / IDC</text>
-            </g>
-
-            <g id="node-ise" transform="translate(175, 212)">
-              <circle class="pulse-ring hidden" cx="0" cy="0" r="34" fill="none" stroke="#D97706" stroke-width="2.5"/>
-              <rect class="node-box" x="-62" y="-30" width="124" height="60" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.8" filter="url(#softShadow)"/>
-              <circle cx="-40" cy="0" r="14" fill="#FEF3C7"/>
-              <g transform="translate(-48, -8)" stroke="#B45309" stroke-width="1.7" fill="none"><circle cx="8" cy="5.5" r="2.8"/><path d="M3 14c0-2.5 2.2-4 5-4s5 1.5 5 4"/></g>
-              <text x="-19" y="-5" font-size="10.5" font-weight="700" fill="#0F172A">Cisco ISE</text>
-              <text x="-19" y="9" font-size="8.5" font-weight="500" fill="#475569">TACACS+ / AAA</text>
-              <text x="-19" y="20" font-size="8.5" fill="#94A3B8">cisco:ise:syslog</text>
-            </g>
-
-            <g id="node-splunk" transform="translate(395, 354)">
-              <circle class="pulse-ring hidden" cx="0" cy="0" r="36" fill="none" stroke="#D97706" stroke-width="2.5"/>
-              <rect class="node-box" x="-74" y="-34" width="148" height="68" rx="12" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.8" filter="url(#softShadow)"/>
-              <circle cx="-50" cy="0" r="15" fill="#FFFBEB"/>
-              <g transform="translate(-58, -8)" stroke="#D97706" stroke-width="1.8" fill="none"><ellipse cx="8" cy="4" rx="6" ry="2.2"/><path d="M2 4v8c0 1.2 2.7 2.2 6 2.2s6-1 6-2.2V4"/><path d="M2 8c0 1.2 2.7 2.2 6 2.2s6-1 6-2.2"/></g>
-              <text x="-28" y="-7" font-size="11" font-weight="700" fill="#0F172A">Splunk 10.6.2.5</text>
-              <text x="-28" y="8" font-size="8.8" font-weight="500" fill="#475569">Official MCP 2.0</text>
-              <text x="-28" y="21" font-size="8.5" fill="#64748B">network &bull; netflow</text>
-            </g>
-
-            <g id="node-ai" transform="translate(675, 354)">
-              <circle class="pulse-ring hidden" cx="0" cy="0" r="38" fill="none" stroke="#0284C7" stroke-width="2.5"/>
-              <rect class="node-box" x="-92" y="-34" width="184" height="68" rx="12" fill="#FFFFFF" stroke="#0284C7" stroke-width="2" filter="url(#softShadow)"/>
-              <circle cx="-68" cy="0" r="15" fill="#E0F2FE"/>
-              <g transform="translate(-76, -8)" stroke="#0284C7" stroke-width="1.8" fill="none"><rect x="3" y="3" width="10" height="10" rx="2"/><path d="M6 1v2M10 1v2M6 13v2M10 13v2M1 6h2M1 10h2M13 6h2M13 10h2"/></g>
-              <text x="-46" y="-8" font-size="11" font-weight="800" fill="#0B2E59">Agentic AI Layer</text>
-              <text id="svgActiveAgentName" x="-46" y="7" font-size="9.2" font-weight="700" fill="#0284C7">CLI Intent Agent</text>
-              <text x="-46" y="20" font-size="8.3" fill="#64748B">Bedrock Nova Lite</text>
-            </g>
-          </svg>
-
-          <div id="mapStatusBanner" class="mt-2 mx-auto w-full max-w-[96%] rounded-xl px-3.5 py-2 border flex items-center justify-between gap-3 bg-slate-50 border-slate-200 text-slate-700">
-            <div class="flex items-center gap-2 min-w-0">
-              <span id="bannerDot" class="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0"></span>
-              <span id="bannerText" class="text-xs font-bold truncate">Loading latest live Splunk advisories...</span>
-            </div>
-            <span id="bannerSub" class="text-[11px] font-semibold shrink-0 opacity-85">TTP 1 / 7</span>
-          </div>
-        </div>
-
-        <div class="px-4 py-2.5 border-t border-slate-200 bg-slate-50/70 flex flex-wrap items-center gap-4 text-[11px] font-medium text-slate-600">
-          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 rounded-full bg-red-600"></span> Live Telemetry Emitted</span>
-          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 rounded-full bg-amber-500"></span> Splunk Indexed &amp; Correlated</span>
-          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 rounded-full bg-sky-600"></span> Live MCP + Bedrock Triage</span>
-          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 rounded-full bg-emerald-600"></span> Human-Approved (SQLite)</span>
-        </div>
-      </div>
-
-      <!-- RIGHT COLUMN: LIVE EXECUTIVE BRIEFING CARD -->
-      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
         <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span id="briefingTtpBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold bg-navy-900 text-white">ST-TTP-1</span>
-            <span id="briefingMitre" class="text-xs font-mono font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">MITRE T1040, T1557</span>
-            <span id="briefingSeverity" class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-red-100 text-red-700 border border-red-200">CRITICAL</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="briefingTtpBadge" class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-navy-900 text-white">ST-TTP-1</span>
+            <span id="briefingDomain" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Salt Typhoon</span>
+            <span id="briefingMitre" class="text-xs font-mono font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">MITRE T1040</span>
+            <span id="briefingSeverity" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">PENDING</span>
           </div>
-
-          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-            <span class="text-xs font-semibold text-slate-600">Show Technical Details</span>
-            <input id="techToggle" type="checkbox" class="sr-only peer" checked onchange="toggleTechDetails()" />
-            <div class="w-9 h-5 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-navy-900"></div>
-          </label>
+          <span id="briefingAgentBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200">CLI Intent Agent</span>
         </div>
 
-        <div class="p-5 flex-1 flex flex-col space-y-3.5 overflow-y-auto">
+        <div class="p-5 space-y-3.5">
           <div>
-            <h2 id="briefingTitle" class="text-lg font-extrabold text-navy-900 leading-snug">On-Box Packet Capture &amp; SPAN Eavesdropping</h2>
-            <p id="briefingMeta" class="text-[11px] font-mono text-slate-500 mt-1">Click "Scan All 7 Live" or "Simulate + Live Scan TTP" to run live Splunk MCP + Bedrock analysis.</p>
+            <h2 id="briefingTitle" class="text-lg font-extrabold text-navy-900">On-Box Packet Capture &amp; SPAN Eavesdropping</h2>
+            <p id="briefingMeta" class="text-[11px] font-mono text-slate-500 mt-1">--</p>
           </div>
 
           <div class="pl-3.5 border-l-4 border-red-500 bg-red-50/40 rounded-r-lg py-2 pr-3">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-red-700">What the Attacker Did (Live AI Summary)</p>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-red-700">What Happened (Live AI Analysis)</p>
             <p id="briefingAttacker" class="text-xs sm:text-[13px] text-slate-700 mt-1 leading-relaxed">--</p>
           </div>
 
@@ -323,59 +154,36 @@
           </div>
 
           <div class="pl-3.5 border-l-4 border-sky-600 bg-sky-50/50 rounded-r-lg py-2 pr-3">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <p class="text-[11px] font-bold uppercase tracking-wider text-sky-800">How AI-NetSecOps Caught It (Live MCP Trace)</p>
-              <span id="briefingAgentBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200">CLI Intent Agent</span>
-            </div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-sky-800">How AI-NetSecOps Correlated It (Live Splunk MCP)</p>
             <p id="briefingDetection" class="text-xs sm:text-[13px] text-slate-700 mt-1 leading-relaxed">--</p>
           </div>
 
-          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <p class="text-[11px] font-bold uppercase tracking-wider text-slate-700">Recommended Containment</p>
-              <span id="phaseBadge" class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800 border border-sky-200">Phase 1: Advisory Only</span>
+              <span id="phaseBadge" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800 border border-sky-200">Phase 1: Advisory Only</span>
             </div>
             <p id="briefingContainment" class="text-xs sm:text-[13px] text-slate-700 leading-relaxed">--</p>
-
             <div id="phase2Controls" class="hidden pt-1">
-              <button id="btnApproveContain" onclick="approveContainment()" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors">
-                Approve &amp; Log Containment (Human-in-the-Loop)
-              </button>
+              <button id="btnApproveContain" onclick="approveContainment()" class="w-full px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">Approve &amp; Log Containment (Human-in-the-Loop)</button>
               <div id="containedConfirmation" class="hidden rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 flex items-center justify-between text-xs text-emerald-800">
                 <span class="font-bold">APPROVED &amp; LOGGED IN SQLITE</span>
-                <span id="containedTimestamp" class="font-mono text-[11px] text-emerald-700"></span>
+                <span id="containedTimestamp" class="font-mono text-[11px]"></span>
               </div>
             </div>
           </div>
 
-          <!-- LIVE TECHNICAL EVIDENCE DRAWER -->
-          <div id="techDrawer" class="space-y-3 pt-1 border-t border-slate-200">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Live Splunk MCP Query, Traces &amp; Bedrock Payload</span>
-              <span id="copyToast" class="text-[11px] font-semibold text-emerald-600 opacity-0 transition-opacity">Copied</span>
-            </div>
-
+          <div class="space-y-2.5 pt-2 border-t border-slate-200">
             <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-900">
-              <div class="px-3 py-1.5 bg-slate-800 flex items-center justify-between">
-                <span class="text-[11px] font-semibold text-amber-300">Executed Splunk SPL Query (via Official MCP)</span>
-                <button onclick="copyCode('codeSpl')" class="text-[11px] text-slate-300 hover:text-white font-medium">Copy</button>
-              </div>
+              <div class="px-3 py-1.5 bg-slate-800 text-[11px] font-semibold text-amber-300">Executed Splunk SPL Query (via Official MCP)</div>
               <pre id="codeSpl" class="p-3 text-[11.5px] font-mono text-slate-100 overflow-x-auto leading-relaxed"></pre>
             </div>
-
             <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-900">
-              <div class="px-3 py-1.5 bg-slate-800 flex items-center justify-between">
-                <span class="text-[11px] font-semibold text-sky-300">Live Matched Splunk Events &amp; Correlated Traces</span>
-                <button onclick="copyCode('codeTraces')" class="text-[11px] text-slate-300 hover:text-white font-medium">Copy</button>
-              </div>
-              <pre id="codeTraces" class="p-3 text-[11px] font-mono text-slate-100 overflow-x-auto max-h-48 leading-relaxed"></pre>
+              <div class="px-3 py-1.5 bg-slate-800 text-[11px] font-semibold text-sky-300">Live Matched Splunk Events &amp; Correlated Traces</div>
+              <pre id="codeTraces" class="p-3 text-[11.5px] font-mono text-slate-100 overflow-x-auto max-h-48 leading-relaxed"></pre>
             </div>
-
             <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-900">
-              <div class="px-3 py-1.5 bg-slate-800 flex items-center justify-between">
-                <span class="text-[11px] font-semibold text-emerald-300">Live Bedrock Phase 2 CLI / API Recommendations</span>
-                <button onclick="copyCode('codePayload')" class="text-[11px] text-slate-300 hover:text-white font-medium">Copy</button>
-              </div>
+              <div class="px-3 py-1.5 bg-slate-800 text-[11px] font-semibold text-emerald-300">Live AI Phase 2 CLI / API Recommendations</div>
               <pre id="codePayload" class="p-3 text-[11.5px] font-mono text-slate-100 overflow-x-auto leading-relaxed"></pre>
             </div>
           </div>
@@ -385,333 +193,167 @@
   </main>
 
   <script>
-    const TTP_META = [
-      { id: "ST-TTP-1", num: 1, shortTitle: "PCAP & SPAN", title: "On-Box Packet Capture & SPAN Eavesdropping", mitre: "T1040, T1557", agent: "CLI Intent Agent", attackPaths: [{from:'attacker',to:'peA',label:'EPC Capture'},{from:'peA',to:'ise',label:'Sniff TCP/49'}], compromisedNodes:['peA'], telemetryPaths:[{from:'peA',to:'splunk'},{from:'ise',to:'splunk'}], containmentPaths:[{from:'ai',to:'peA'},{from:'ai',to:'ise'}], brokenSyslog:false },
-      { id: "ST-TTP-2", num: 2, shortTitle: "Guest Shell", title: "Cisco Guest Shell Container Abuse", mitre: "T1610, T1059.004", agent: "Defense Evasion Agent", attackPaths: [{from:'attacker',to:'peA',label:'IOx / GuestShell'}], compromisedNodes:['peA'], telemetryPaths:[{from:'peA',to:'splunk'},{from:'ise',to:'splunk'}], containmentPaths:[{from:'ai',to:'peA'}], brokenSyslog:false },
-      { id: "ST-TTP-3", num: 3, shortTitle: "GRE & ACL", title: "Unauthorized GRE Tunneling & ACL Drift", mitre: "T1572, T1562.004", agent: "Config Diff & Network Agent", attackPaths: [{from:'attacker',to:'coreB',label:'GRE Tunnel99'}], compromisedNodes:['coreB'], telemetryPaths:[{from:'coreB',to:'splunk'},{from:'ise',to:'splunk'}], containmentPaths:[{from:'ai',to:'coreB'}], brokenSyslog:false },
-      { id: "ST-TTP-4", num: 4, shortTitle: "Router Hop", title: "Router-to-Router Lateral Hopping", mitre: "T1021.004, T1078", agent: "Lateral Movement Agent", attackPaths: [{from:'attacker',to:'peA',label:'Initial Access'},{from:'peA',to:'coreB',label:'SSH Pivot'}], compromisedNodes:['peA','coreB'], telemetryPaths:[{from:'ise',to:'splunk'},{from:'coreB',to:'splunk'}], containmentPaths:[{from:'ai',to:'ise'},{from:'ai',to:'coreB'}], brokenSyslog:false },
-      { id: "ST-TTP-5", num: 5, shortTitle: "Log Clearing", title: "Log Clearing & Telemetry Suppression", mitre: "T1070.001, T1562.001", agent: "Telemetry Integrity Agent", attackPaths: [{from:'attacker',to:'peA',label:'Clear Logs'}], compromisedNodes:['peA'], telemetryPaths:[{from:'ise',to:'splunk'}], containmentPaths:[{from:'ai',to:'peA'},{from:'ai',to:'ise'}], brokenSyslog:true },
-      { id: "ST-TTP-6", num: 6, shortTitle: "Rogue Admin", title: "Rogue Local Accounts & Host Linux Access", mitre: "T1136.001, T1098.004", agent: "IAM & Integrity Agent", attackPaths: [{from:'attacker',to:'coreB',label:'Priv-15 & TCP/57722'}], compromisedNodes:['coreB'], telemetryPaths:[{from:'coreB',to:'splunk'},{from:'ise',to:'splunk'}], containmentPaths:[{from:'ai',to:'coreB'},{from:'ai',to:'ise'}], brokenSyslog:false },
-      { id: "ST-TTP-7", num: 7, shortTitle: "SNMP & TACACS", title: "SNMP Abuse & TACACS+ Redirection", mitre: "T1016, T1556", agent: "Protocol & Config Integrity Agent", attackPaths: [{from:'attacker',to:'coreB',label:'SNMP SET (161)'},{from:'coreB',to:'attacker',label:'TACACS Redirect (49)'}], compromisedNodes:['coreB'], telemetryPaths:[{from:'coreB',to:'splunk'},{from:'ise',to:'splunk'}], containmentPaths:[{from:'ai',to:'coreB'},{from:'ai',to:'ise'}], brokenSyslog:false }
+    const SCENARIOS = [
+      { id:"ST-TTP-1", group:"ST", domain:"Salt Typhoon", short:"PCAP & SPAN", title:"On-Box Packet Capture & SPAN Eavesdropping", mitre:"T1040, T1557", agent:"CLI Intent Agent" },
+      { id:"ST-TTP-2", group:"ST", domain:"Salt Typhoon", short:"Guest Shell", title:"Cisco Guest Shell Container Abuse", mitre:"T1610, T1059.004", agent:"Defense Evasion Agent" },
+      { id:"ST-TTP-3", group:"ST", domain:"Salt Typhoon", short:"GRE & ACL Drift", title:"Unauthorized GRE Tunneling & ACL Drift", mitre:"T1572, T1562.004", agent:"Config Diff & Network Agent" },
+      { id:"ST-TTP-4", group:"ST", domain:"Salt Typhoon", short:"Router Hop", title:"Router-to-Router Lateral Hopping", mitre:"T1021.004, T1078", agent:"Lateral Movement Agent" },
+      { id:"ST-TTP-5", group:"ST", domain:"Salt Typhoon", short:"Log Clearing", title:"Log Clearing & Telemetry Suppression", mitre:"T1070.001, T1562.001", agent:"Telemetry Integrity Agent" },
+      { id:"ST-TTP-6", group:"ST", domain:"Salt Typhoon", short:"Rogue Admin 57722", title:"Rogue Local Accounts & IOS-XR Linux SSH", mitre:"T1136.001, T1098.004", agent:"IAM & Integrity Agent" },
+      { id:"ST-TTP-7", group:"ST", domain:"Salt Typhoon", short:"SNMP & TACACS+", title:"SNMP Abuse & TACACS+ Redirection", mitre:"T1016, T1556", agent:"Protocol & Config Integrity Agent" },
+      { id:"UC-08", group:"UC", domain:"IP / MPLS", short:"Config Extraction", title:"Bulk Configuration Extraction & Off-Box Transfer", mitre:"T1602.002", agent:"Config & Data Exfiltration Agent" },
+      { id:"UC-10", group:"UC", domain:"IP / MPLS", short:"Unauth Mgmt SSH", title:"Unauthorized Management Access (Non-JumpHost)", mitre:"T1021.004", agent:"Lateral & Mgmt Access Agent" },
+      { id:"UC-11", group:"UC", domain:"ACI / NX-OS", short:"Contract/ACL Weak", title:"ACI Contract or NX-OS ACL Weakening", mitre:"T1599", agent:"ACI / NX-OS Fabric Security Agent" },
+      { id:"UC-12", group:"UC", domain:"ACI / NX-OS", short:"Unauth APIC API", title:"Unauthorized APIC REST API Modification", mitre:"T1078", agent:"ACI Unauthorized APIC API Agent" },
+      { id:"UC-13", group:"UC", domain:"ACI / NX-OS", short:"NX-OS GuestShell", title:"Guest Shell / Bash-Shell Misuse on NX-OS", mitre:"T1609", agent:"NX-OS Guest Shell Misuse Agent" },
+      { id:"UC-18", group:"UC", domain:"FTD / FMC", short:"FTD C2 + Talos", title:"FTD / DNS Command-and-Control (C2) Indicators", mitre:"T1071", agent:"FTD / FMC & Threat Intel C2 Agent" },
+      { id:"UC-19", group:"UC", domain:"FTD / FMC", short:"VPN Cred Abuse", title:"VPN Brute-Force Followed by Compromise", mitre:"T1110, T1078", agent:"FTD / FMC VPN Credential Abuse Agent" },
+      { id:"UC-20", group:"UC", domain:"FTD / FMC", short:"FW Exhaustion", title:"Firewall Connection Limit & CPU Exhaustion", mitre:"T1499.002", agent:"FTD / FMC Firewall Resilience Agent" },
+      { id:"UC-26", group:"UC", domain:"Identity / ISE", short:"Password Spray", title:"Multi-Account Password Spraying Across ISE/Routers", mitre:"T1110.003", agent:"Identity & Access Password Spraying Agent" },
+      { id:"AEGIS", group:"UC", domain:"Aegis Talos/MISP", short:"Talos -> MISP", title:"Cisco Talos -> Jio MISP Threat Feed Pattern Detection", mitre:"T1071, T1583", agent:"Aegis Threat Intel Agent" }
     ];
 
-    const NODE_COORDS = { attacker:{x:100,y:98}, peA:{x:335,y:98}, coreB:{x:565,y:98}, aci:{x:730,y:192}, ise:{x:175,y:212}, splunk:{x:395,y:354}, ai:{x:675,y:354} };
-
-    let currentIndex = 0;
+    let currentId = "ST-TTP-1";
     let currentPhase = 1;
-    let currentStage = 0; // 0=idle, 1=attack emitted, 2=splunk query, 3=detected, 4=approved
-    const latestByTtp = {}; // "ST-TTP-1" -> AgentAdvisory
+    const latestById = {};
 
-    function buildCurvePath(fromKey, toKey, curveOffset = 0) {
-      const a = NODE_COORDS[fromKey], b = NODE_COORDS[toKey];
-      const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy) || 1;
-      const startTrim = fromKey === 'ai' ? 68 : fromKey === 'splunk' ? 62 : 52;
-      const endTrim = toKey === 'ai' ? 76 : toKey === 'splunk' ? 66 : 56;
-      const sx = a.x + (dx / dist) * startTrim, sy = a.y + (dy / dist) * startTrim;
-      const ex = b.x - (dx / dist) * endTrim, ey = b.y - (dy / dist) * endTrim;
-      if (curveOffset === 0) return { d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} L ${ex.toFixed(1)} ${ey.toFixed(1)}`, mx: (sx + ex) / 2, my: (sy + ey) / 2 };
-      const nx = -dy / dist, ny = dx / dist;
-      const cx = (sx + ex) / 2 + nx * curveOffset, cy = (sy + ey) / 2 + ny * curveOffset;
-      return { d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`, mx: cx, my: cy };
+    function cardHtml(s) {
+      const adv = latestById[s.id];
+      const active = s.id === currentId;
+      const dot = adv ? (adv.status === "approved" ? "bg-emerald-500" : "bg-sky-500") : "bg-slate-300";
+      const cls = active ? "border-navy-900 bg-navy-900/5 ring-1 ring-navy-900/20" : "border-slate-200 bg-white hover:bg-slate-50";
+      return `<button onclick="selectScenario('${s.id}')" class="text-left p-2.5 rounded-lg border transition-all ${cls}">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[10px] font-bold uppercase ${active?'text-navy-900':'text-slate-500'}">${s.id} &bull; ${s.domain}</span>
+          <span class="w-2 h-2 rounded-full ${dot}"></span>
+        </div>
+        <p class="text-xs font-bold text-slate-800 truncate mt-0.5">${s.short}</p>
+        <p class="text-[10px] font-mono text-slate-400 truncate">${adv ? adv.severity + ' (' + (adv.evidence?.matched_events||0) + ' ev)' : s.mitre}</p>
+      </button>`;
     }
 
-    function renderStepper() {
-      const el = document.getElementById('stepperContainer');
-      el.innerHTML = TTP_META.map((m, idx) => {
-        const adv = latestByTtp[m.id];
-        const isActive = idx === currentIndex;
-        let dot = 'bg-slate-300';
-        if (adv && adv.status === 'approved') dot = 'bg-emerald-500';
-        else if (isActive && currentStage === 1) dot = 'bg-red-500 animate-pulse';
-        else if (isActive && currentStage === 2) dot = 'bg-amber-500 animate-pulse';
-        else if (adv) dot = 'bg-sky-500';
-        const activeStyles = isActive ? 'border-navy-900 bg-navy-900/5 ring-1 ring-navy-900/20 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50';
-        return `<button onclick="selectStep(${idx})" class="text-left px-2.5 py-2 rounded-lg border transition-all ${activeStyles}">
-          <div class="flex items-center justify-between gap-1"><span class="text-[10px] font-bold uppercase ${isActive?'text-navy-900':'text-slate-500'}">TTP ${m.num}</span><span class="w-2 h-2 rounded-full ${dot}"></span></div>
-          <p class="text-xs font-bold text-slate-800 truncate mt-0.5">${m.shortTitle}</p>
-          <p class="text-[10px] font-mono text-slate-400 truncate">${m.mitre.split(',')[0]}</p>
-        </button>`;
-      }).join('');
-      const caught = Object.keys(latestByTtp).length;
-      document.getElementById('kpiDetectedCount').textContent = `${caught} / 7 Caught`;
-    }
+    function renderAll() {
+      document.getElementById("gridST").innerHTML = SCENARIOS.filter(s => s.group === "ST").map(cardHtml).join("");
+      document.getElementById("gridUC").innerHTML = SCENARIOS.filter(s => s.group === "UC").map(cardHtml).join("");
+      document.getElementById("kpiDetectedCount").textContent = `${Object.keys(latestById).length} / 17 Caught`;
 
-    function renderBriefing() {
-      const m = TTP_META[currentIndex];
-      const adv = latestByTtp[m.id];
-      document.getElementById('briefingTtpBadge').textContent = m.id;
-      document.getElementById('briefingMitre').textContent = `MITRE ${m.mitre}`;
-      document.getElementById('briefingTitle').textContent = m.title;
-      document.getElementById('briefingAgentBadge').textContent = m.agent;
-      document.getElementById('svgActiveAgentName').textContent = m.agent;
+      const s = SCENARIOS.find(x => x.id === currentId);
+      const adv = latestById[currentId];
+      document.getElementById("briefingTtpBadge").textContent = s.id;
+      document.getElementById("briefingDomain").textContent = s.domain;
+      document.getElementById("briefingMitre").textContent = `MITRE ${s.mitre}`;
+      document.getElementById("briefingTitle").textContent = s.title;
+      document.getElementById("briefingAgentBadge").textContent = s.agent;
 
-      const sev = adv ? adv.severity : 'PENDING';
-      document.getElementById('briefingSeverity').textContent = sev;
-      document.getElementById('briefingSeverity').className = sev === 'CRITICAL'
-        ? 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-red-100 text-red-700 border border-red-200'
-        : sev === 'HIGH'
-          ? 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200'
-          : 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200';
+      const sev = adv ? adv.severity : "PENDING";
+      document.getElementById("briefingSeverity").textContent = sev;
+      document.getElementById("briefingSeverity").className = sev === "CRITICAL"
+        ? "px-2 py-0.5 rounded-md text-[11px] font-bold bg-red-100 text-red-700 border border-red-200"
+        : sev === "HIGH"
+          ? "px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200"
+          : "px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200";
 
       if (!adv) {
-        document.getElementById('briefingMeta').textContent = `No live advisory yet for ${m.id}. Click "Simulate + Live Scan TTP" or "Scan All 7 Live".`;
-        document.getElementById('briefingAttacker').textContent = 'Waiting for live Splunk detection...';
-        document.getElementById('briefingImpact').textContent = 'Waiting for Bedrock impact analysis...';
-        document.getElementById('briefingDetection').textContent = 'Agent connects to Splunk 10.6.2.5 via Official MCP to query index=network / index=netflow.';
-        document.getElementById('briefingContainment').textContent = 'Phase 2 CLI/API remediation will appear here once detected.';
-        document.getElementById('codeSpl').textContent = '-- Run scan to view executed SPL query --';
-        document.getElementById('codeTraces').textContent = '-- Run scan to view live matched Splunk events & enrichment traces --';
-        document.getElementById('codePayload').textContent = '-- Run scan to view Bedrock Phase 2 CLI/API actions --';
+        document.getElementById("briefingMeta").textContent = `No advisory yet for ${s.id}. Click "Simulate + Live Scan Selected" or "Simulate All 17 + Live Scan".`;
+        document.getElementById("briefingAttacker").textContent = "Waiting for live Splunk detection...";
+        document.getElementById("briefingImpact").textContent = "Waiting for AI impact analysis...";
+        document.getElementById("briefingDetection").textContent = "Agent queries live Splunk via Official MCP.";
+        document.getElementById("briefingContainment").textContent = "Recommendations will appear here once detected.";
+        document.getElementById("codeSpl").textContent = "-- Run scan to view executed SPL query --";
+        document.getElementById("codeTraces").textContent = "-- Run scan to view live matched Splunk events --";
+        document.getElementById("codePayload").textContent = "-- Run scan to view AI Phase 2 recommendations --";
       } else {
         const ev = adv.evidence || {};
-        document.getElementById('briefingMeta').textContent =
-          `ID: ${adv.advisory_id} | Detected: ${adv.detected_at} | Conf: ${(adv.confidence*100).toFixed(0)}% | Devices: ${(adv.affected_devices||[]).join(', ')} | Users: ${(adv.invoking_users||[]).join(', ')} | LLM: ${adv.llm_model} (${adv.llm_latency_ms}ms)`;
-        document.getElementById('briefingAttacker').textContent = adv.attacker_activity || adv.summary;
-        document.getElementById('briefingImpact').textContent = adv.business_impact || adv.summary;
-        document.getElementById('briefingDetection').textContent = adv.detection_narrative || `Matched ${ev.matched_events || 0} live Splunk events in ${ev.query_duration_ms || 0}ms.`;
-        document.getElementById('briefingContainment').textContent = adv.containment_summary || 'Review Phase 2 CLI/API commands below before approving.';
-
-        const queries = [ev.spl_query || '', ...(ev.enrichment_queries || []).map(q => '# Enrichment:\n' + q)].filter(Boolean).join('\n\n');
-        document.getElementById('codeSpl').textContent = queries;
-        document.getElementById('codeTraces').textContent = JSON.stringify({ matched_events: ev.matched_events, sample_events: ev.sample_events, enrichment_data: ev.enrichment_data }, null, 2);
-        const actionsTxt = (adv.recommended_phase2_actions || []).map(a => `# [${a.action_type}] Target: ${a.target_device} (human_approval=${a.requires_human_approval})\n` + (a.payload_or_cli || []).join('\n')).join('\n\n');
-        document.getElementById('codePayload').textContent = actionsTxt || '# No actions generated';
+        document.getElementById("briefingMeta").textContent =
+          `ID: ${adv.advisory_id} | ${adv.detected_at} | Conf: ${(adv.confidence*100).toFixed(0)}% | Devices: ${(adv.affected_devices||[]).join(", ")} | Users: ${(adv.invoking_users||[]).join(", ")} | LLM: ${adv.llm_model} (${adv.llm_latency_ms}ms)`;
+        document.getElementById("briefingAttacker").textContent = adv.attacker_activity || adv.summary;
+        document.getElementById("briefingImpact").textContent = adv.business_impact || adv.summary;
+        document.getElementById("briefingDetection").textContent = adv.detection_narrative || `Matched ${ev.matched_events||0} Splunk events in ${ev.query_duration_ms||0}ms.`;
+        document.getElementById("briefingContainment").textContent = adv.containment_summary || "Review Phase 2 commands below.";
+        document.getElementById("codeSpl").textContent = [ev.spl_query||"", ...(ev.enrichment_queries||[]).map(q => "# Enrichment:\n" + q)].filter(Boolean).join("\n\n");
+        document.getElementById("codeTraces").textContent = JSON.stringify({ matched_events: ev.matched_events, sample_events: ev.sample_events, enrichment_data: ev.enrichment_data }, null, 2);
+        document.getElementById("codePayload").textContent = (adv.recommended_phase2_actions||[]).map(a => `# [${a.action_type}] Target: ${a.target_device} (human_approval=${a.requires_human_approval})\n` + (a.payload_or_cli||[]).join("\n")).join("\n\n");
       }
 
-      const phaseBadge = document.getElementById('phaseBadge');
-      const p2 = document.getElementById('phase2Controls');
-      const btnApp = document.getElementById('btnApproveContain');
-      const confBox = document.getElementById('containedConfirmation');
+      const p2 = document.getElementById("phase2Controls");
+      const btnApp = document.getElementById("btnApproveContain");
+      const confBox = document.getElementById("containedConfirmation");
       if (currentPhase === 1) {
-        phaseBadge.textContent = 'Phase 1: Advisory Only (No Automated Write-Back)';
-        phaseBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800 border border-sky-200';
-        p2.classList.add('hidden');
+        document.getElementById("phaseBadge").textContent = "Phase 1: Advisory Only (No Automated Write-Back)";
+        p2.classList.add("hidden");
       } else {
-        phaseBadge.textContent = 'Phase 2: Governed SOAR Containment';
-        phaseBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200';
-        p2.classList.remove('hidden');
-        if (adv && adv.status === 'approved') {
-          btnApp.classList.add('hidden');
-          confBox.classList.remove('hidden');
-          document.getElementById('containedTimestamp').textContent = adv.advisory_id;
+        document.getElementById("phaseBadge").textContent = "Phase 2: Governed Approval";
+        p2.classList.remove("hidden");
+        if (adv && adv.status === "approved") {
+          btnApp.classList.add("hidden"); confBox.classList.remove("hidden");
+          document.getElementById("containedTimestamp").textContent = adv.advisory_id;
         } else {
-          btnApp.classList.remove('hidden');
-          btnApp.disabled = !adv;
-          confBox.classList.add('hidden');
+          btnApp.classList.remove("hidden"); btnApp.disabled = !adv; confBox.classList.add("hidden");
         }
       }
     }
 
-    function renderNetworkMap() {
-      const m = TTP_META[currentIndex];
-      const adv = latestByTtp[m.id];
-      const layer = document.getElementById('animatedPathsLayer');
-      layer.innerHTML = '';
-
-      Object.keys(NODE_COORDS).forEach(key => {
-        const g = document.getElementById(`node-${key}`);
-        if (!g) return;
-        const box = g.querySelector('.node-box'), pulse = g.querySelector('.pulse-ring');
-        box.setAttribute('stroke', key === 'ai' ? '#0284C7' : key === 'splunk' ? '#94A3B8' : '#CBD5E1');
-        box.setAttribute('stroke-width', key === 'ai' ? '2' : '1.8');
-        box.setAttribute('fill', '#FFFFFF');
-        pulse.classList.add('hidden'); pulse.classList.remove('node-pulse');
-      });
-
-      function drawSignal(from, to, color, markerId, label = '', curve = 0) {
-        const { d, mx, my } = buildCurvePath(from, to, curve);
-        const pathId = `sig-${from}-${to}-${Math.random().toString(36).slice(2,7)}`;
-        const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        pathEl.setAttribute('id', pathId); pathEl.setAttribute('d', d); pathEl.setAttribute('fill', 'none');
-        pathEl.setAttribute('stroke', color); pathEl.setAttribute('stroke-width', '3');
-        pathEl.setAttribute('class', 'flow-line'); pathEl.setAttribute('marker-end', `url(#${markerId})`);
-        layer.appendChild(pathEl);
-        const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        dot.setAttribute('r', '4.5'); dot.setAttribute('fill', color); dot.setAttribute('stroke', '#FFFFFF'); dot.setAttribute('stroke-width', '1.5');
-        const anim = document.createElementNS('http://www.w3.org/2000/svg', 'animateMotion');
-        anim.setAttribute('dur', '1.2s'); anim.setAttribute('repeatCount', 'indefinite');
-        const mpath = document.createElementNS('http://www.w3.org/2000/svg', 'mpath');
-        mpath.setAttributeNS('http://www.w3.org/1999/xlink', 'href', `#${pathId}`);
-        anim.appendChild(mpath); dot.appendChild(anim); layer.appendChild(dot);
-        if (label) {
-          const w = Math.max(76, label.length * 6.2 + 16);
-          const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-          rect.setAttribute('x', mx - w/2); rect.setAttribute('y', my - 11); rect.setAttribute('width', w); rect.setAttribute('height', 19);
-          rect.setAttribute('rx', 9); rect.setAttribute('fill', '#FFFFFF'); rect.setAttribute('stroke', color); rect.setAttribute('stroke-width', '1.2');
-          layer.appendChild(rect);
-          const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-          txt.setAttribute('x', mx); txt.setAttribute('y', my + 2); txt.setAttribute('text-anchor', 'middle');
-          txt.setAttribute('font-size', '9'); txt.setAttribute('font-weight', '700'); txt.setAttribute('fill', color); txt.textContent = label;
-          layer.appendChild(txt);
-        }
-      }
-
-      function highlightNode(key, stroke, fill, shouldPulse = false) {
-        const g = document.getElementById(`node-${key}`); if (!g) return;
-        const box = g.querySelector('.node-box'), pulse = g.querySelector('.pulse-ring');
-        box.setAttribute('stroke', stroke); box.setAttribute('stroke-width', '2.6'); box.setAttribute('fill', fill);
-        if (shouldPulse) { pulse.setAttribute('stroke', stroke); pulse.classList.remove('hidden'); pulse.classList.add('node-pulse'); }
-      }
-
-      const stagePill = document.getElementById('stagePill');
-      const banner = document.getElementById('mapStatusBanner');
-      const bannerDot = document.getElementById('bannerDot');
-      const bannerText = document.getElementById('bannerText');
-      document.getElementById('bannerSub').textContent = `TTP ${m.num} / 7`;
-
-      const effectiveStage = (adv && adv.status === 'approved' && currentPhase === 2) ? 4 : (currentStage || (adv ? 3 : 0));
-
-      if (effectiveStage === 4) {
-        m.containmentPaths.forEach((p, i) => drawSignal(p.from, p.to, '#059669', 'arrow-green', i===0?'Approved Action':'', 28));
-        m.compromisedNodes.forEach(n => highlightNode(n, '#059669', '#ECFDF5'));
-        highlightNode('ai', '#059669', '#ECFDF5', true);
-        stagePill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
-        stagePill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> Phase 2: Approved &amp; Logged`;
-        banner.className = 'mt-2 mx-auto w-full max-w-[96%] rounded-xl px-3.5 py-2 border flex items-center justify-between gap-3 bg-emerald-50 border-emerald-200 text-emerald-800';
-        bannerDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-600 shrink-0';
-        bannerText.textContent = `APPROVED IN SQLITE — ${m.agent} containment sign-off recorded`;
-        return;
-      }
-
-      if (effectiveStage >= 1) {
-        highlightNode('attacker', '#DC2626', '#FEF2F2', effectiveStage === 1);
-        m.compromisedNodes.forEach(n => highlightNode(n, '#DC2626', '#FEF2F2', effectiveStage === 1));
-        m.attackPaths.forEach((p, i) => drawSignal(p.from, p.to, '#DC2626', 'arrow-red', p.label, i===1?18:(p.from==='attacker'&&p.to==='coreB'?-36:0)));
-      }
-      if (effectiveStage >= 2) {
-        m.telemetryPaths.forEach((p, i) => drawSignal(p.from, p.to, '#D97706', 'arrow-amber', i===0?'Live Telemetry':'', i===1?-16:0));
-        highlightNode('splunk', '#D97706', '#FFFBEB', effectiveStage === 2);
-      }
-      if (effectiveStage >= 3) {
-        drawSignal('splunk', 'ai', '#0284C7', 'arrow-teal', 'Official MCP', 0);
-        highlightNode('ai', '#0284C7', '#F0F9FF', true);
-        stagePill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-800 border border-sky-200';
-        stagePill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-600"></span> Stage 3: Live Detected &amp; Triaged`;
-        banner.className = 'mt-2 mx-auto w-full max-w-[96%] rounded-xl px-3.5 py-2 border flex items-center justify-between gap-3 bg-sky-50 border-sky-200 text-sky-900';
-        bannerDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-600 shrink-0';
-        bannerText.textContent = `LIVE DETECTED — ${m.agent} matched ${adv?.evidence?.matched_events || 0} Splunk event(s) & triaged via Bedrock`;
-      } else if (effectiveStage === 2) {
-        stagePill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200';
-        stagePill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> Stage 2: Querying Live Splunk MCP + Bedrock...`;
-        banner.className = 'mt-2 mx-auto w-full max-w-[96%] rounded-xl px-3.5 py-2 border flex items-center justify-between gap-3 bg-amber-50 border-amber-200 text-amber-900';
-        bannerDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0 animate-pulse';
-        bannerText.textContent = `SPLUNK MCP — Running correlated SPL & collecting traces for ${m.id}...`;
-      } else if (effectiveStage === 1) {
-        stagePill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200';
-        stagePill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse"></span> Stage 1: Emitting Live Telemetry into Splunk...`;
-        banner.className = 'mt-2 mx-auto w-full max-w-[96%] rounded-xl px-3.5 py-2 border flex items-center justify-between gap-3 bg-red-50 border-red-200 text-red-800';
-        bannerDot.className = 'w-2.5 h-2.5 rounded-full bg-red-600 shrink-0 animate-pulse';
-        bannerText.textContent = `ATTACK TELEMETRY — Ingesting live Cisco IOS / ISE / NetFlow logs for ${m.id}...`;
-      }
+    function setBusy(flag, msg) {
+      ["btnRunCurrent","btnScanCurrent","btnScanAll","btnSimAll"].forEach(id => document.getElementById(id).disabled = flag);
+      if (msg) document.getElementById("liveBanner").textContent = msg;
     }
 
-    function setButtonsDisabled(flag) {
-      ['btnRunCurrent','btnScanAll','btnSimAll'].forEach(id => document.getElementById(id).disabled = flag);
+    async function loadState() {
+      const [hRes, aRes] = await Promise.all([fetch("/health"), fetch("/advisories?limit=100")]);
+      const h = await hRes.json(), advs = await aRes.json();
+      document.getElementById("kpiAuditCount").textContent = `${h.db_counts.advisories} Advisories`;
+      document.getElementById("kpiScanCount").textContent = `${h.db_counts.scans} scans`;
+      document.getElementById("kpiModelInfo").textContent = `${h.llm_provider.toUpperCase()} • ${h.llm_model}`;
+      for (const a of advs) if (!latestById[a.ttp_id]) latestById[a.ttp_id] = a;
+      renderAll();
     }
 
-    async function loadStateFromServer() {
-      const [hRes, aRes] = await Promise.all([fetch('/health'), fetch('/advisories?limit=50')]);
-      const h = await hRes.json();
-      const advs = await aRes.json();
-      document.getElementById('kpiAuditCount').textContent = `${h.db_counts.advisories} Advisories`;
-      document.getElementById('kpiScanCount').textContent = `${h.db_counts.scans} scans`;
-      document.getElementById('kpiModelInfo').textContent = `${h.llm_provider.toUpperCase()} • ${h.llm_model}`;
-      for (const a of advs) {
-        if (!latestByTtp[a.ttp_id]) latestByTtp[a.ttp_id] = a;
-      }
-      renderStepper(); renderBriefing(); renderNetworkMap();
-    }
-
-    async function runLiveTtp(idx, simulateFirst) {
-      currentIndex = idx;
-      const m = TTP_META[idx];
-      setButtonsDisabled(true);
+    async function runLiveScenario(id, simFirst) {
+      setBusy(true, simFirst ? `Emitting live Splunk logs & scanning ${id}...` : `Querying live Splunk MCP & LLM for ${id}...`);
       try {
-        if (simulateFirst) {
-          currentStage = 1; renderStepper(); renderNetworkMap();
-          await fetch(`/simulate/${m.id}`, { method: 'POST' });
-          await new Promise(r => setTimeout(r, 2500)); // Wait for Splunk monitor to index
-        }
-        currentStage = 2; renderStepper(); renderNetworkMap();
-        const r = await fetch(`/scan/${m.id}?earliest=-24h`, { method: 'POST' });
-        const scan = await r.json();
-        document.getElementById('kpiLatency').textContent = `${(scan.duration_ms / 1000).toFixed(1)}s`;
-        if (scan.advisories && scan.advisories.length) {
-          latestByTtp[m.id] = scan.advisories[0];
-          currentStage = 3;
-        } else {
-          currentStage = 0;
-        }
-        await loadStateFromServer();
-      } finally {
-        setButtonsDisabled(false);
-      }
-    }
-
-    async function runLiveScanAll(simulateFirst) {
-      setButtonsDisabled(true);
-      try {
-        if (simulateFirst) {
-          currentStage = 1; renderStepper(); renderNetworkMap();
-          await fetch('/simulate/ALL', { method: 'POST' });
+        if (simFirst) {
+          await fetch(`/simulate/${id}`, { method: "POST" });
           await new Promise(r => setTimeout(r, 3000));
         }
-        currentStage = 2; renderStepper(); renderNetworkMap();
-        const r = await fetch('/scan?earliest=-24h', { method: 'POST' });
+        const r = await fetch(`/scan/${id}?earliest=-24h`, { method: "POST" });
         const scan = await r.json();
-        document.getElementById('kpiLatency').textContent = `${(scan.duration_ms / 1000).toFixed(1)}s`;
-        for (const a of (scan.advisories || [])) latestByTtp[a.ttp_id] = a;
-        currentStage = 3;
-        await loadStateFromServer();
-      } finally {
-        setButtonsDisabled(false);
-      }
+        document.getElementById("kpiLatency").textContent = `${(scan.duration_ms/1000).toFixed(1)}s`;
+        for (const a of (scan.advisories||[])) latestById[a.ttp_id] = a;
+        setBusy(false, `Completed ${id}: ${scan.alerts_detected} alert(s) in ${(scan.duration_ms/1000).toFixed(1)}s.`);
+        await loadState();
+      } catch (e) { setBusy(false, `Error: ${e}`); }
     }
 
-    function selectStep(idx) {
-      currentIndex = idx;
-      currentStage = latestByTtp[TTP_META[idx].id] ? 3 : 0;
-      renderStepper(); renderBriefing(); renderNetworkMap();
+    async function runLiveScanAll(simFirst) {
+      setBusy(true, simFirst ? "Emitting all 17 scenarios to Splunk & running all 17 K8s agents..." : "Scanning all 17 K8s agents against live Splunk MCP...");
+      try {
+        if (simFirst) {
+          await fetch("/simulate/ALL", { method: "POST" });
+          await new Promise(r => setTimeout(r, 4000));
+        }
+        const r = await fetch("/scan?earliest=-24h", { method: "POST" });
+        const scan = await r.json();
+        document.getElementById("kpiLatency").textContent = `${(scan.duration_ms/1000).toFixed(1)}s`;
+        for (const a of (scan.advisories||[])) latestById[a.ttp_id] = a;
+        setBusy(false, `Scan ${scan.scan_id} finished: ${scan.alerts_detected}/${scan.total_agents_run} detected in ${(scan.duration_ms/1000).toFixed(1)}s.`);
+        await loadState();
+      } catch (e) { setBusy(false, `Error: ${e}`); }
     }
 
-    function setPhase(phase) {
-      currentPhase = phase;
-      const b1 = document.getElementById('btnPhase1'), b2 = document.getElementById('btnPhase2');
-      const v = document.getElementById('kpiRiskValue'), s = document.getElementById('kpiRiskSubtext');
-      if (phase === 1) {
-        b1.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 text-white shadow-sm';
-        b2.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900';
-        v.textContent = 'Zero Prod Impact'; v.className = 'text-2xl font-extrabold text-teal-700';
-        s.textContent = 'Read-Only Splunk MCP & Dry-Run Advisories';
-      } else {
-        b1.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900';
-        b2.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow-sm';
-        v.textContent = 'Human-Approved'; v.className = 'text-2xl font-extrabold text-emerald-700';
-        s.textContent = 'Governed Containment with Analyst Sign-Off';
-      }
-      renderBriefing(); renderNetworkMap(); renderStepper();
+    function selectScenario(id) { currentId = id; renderAll(); }
+    function setPhase(p) {
+      currentPhase = p;
+      document.getElementById("btnPhase1").className = p===1 ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 text-white shadow-sm" : "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600";
+      document.getElementById("btnPhase2").className = p===2 ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow-sm" : "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600";
+      document.getElementById("kpiRiskValue").textContent = p===1 ? "Zero Prod Impact" : "Human-Approved";
+      renderAll();
     }
-
     async function approveContainment() {
-      const m = TTP_META[currentIndex], adv = latestByTtp[m.id];
-      if (!adv) return;
-      await fetch(`/advisories/${adv.advisory_id}/status`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({status:'approved', note:'Approved via SOC UI'}) });
-      adv.status = 'approved';
-      currentStage = 4;
-      await loadStateFromServer();
+      const adv = latestById[currentId]; if (!adv) return;
+      await fetch(`/advisories/${adv.advisory_id}/status`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({status:"approved", note:"Approved via SOC UI"}) });
+      adv.status = "approved"; await loadState();
     }
-
-    function toggleTechDetails() {
-      document.getElementById('techDrawer').classList.toggle('hidden', !document.getElementById('techToggle').checked);
-    }
-
-    function copyCode(id) {
-      navigator.clipboard?.writeText(document.getElementById(id).textContent);
-      const t = document.getElementById('copyToast'); t.classList.remove('opacity-0');
-      setTimeout(() => t.classList.add('opacity-0'), 1400);
-    }
-
-    window.addEventListener('DOMContentLoaded', loadStateFromServer);
+    window.addEventListener("DOMContentLoaded", loadState);
   </script>
 </body>
 </html>

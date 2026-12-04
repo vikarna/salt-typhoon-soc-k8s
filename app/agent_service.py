@@ -1,10 +1,11 @@
-"""Standalone FastAPI microservice for a single Salt Typhoon TTP Agent.
-Selects its specialist agent via AGENT_TTP_ID (ST-TTP-1 .. ST-TTP-7).
-All Splunk MCP and LLM settings are injected purely via environment variables
+"""Standalone FastAPI microservice for any single AI-NetSecOps Agent
+(ST-TTP-1..7, UC-08, UC-10, UC-11, UC-12, UC-13, UC-18, UC-19, UC-20, UC-26, AEGIS).
+Selects its specialist agent via AGENT_TTP_ID.
+All Splunk MCP, index names, and LLM settings are injected purely via environment variables
 so the exact same Docker image runs on AWS EKS (Bedrock) or On-Prem K8s (vLLM)."""
 import os
 from typing import Optional
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, Query
 from app.agents import ALL_AGENTS
 from app.splunk_client import SplunkMCPClient
 from app.llm_client import BedrockLLMClient, VLLMClient
@@ -60,17 +61,23 @@ else:
 agent_cls = AGENT_MAP[AGENT_TTP_ID]
 agent = agent_cls(splunk_client, llm_client)
 
-# Allow index overrides for customer environments
-idx_net = os.getenv("SPLUNK_INDEX_NETWORK", "network")
-idx_nf = os.getenv("SPLUNK_INDEX_NETFLOW", "netflow")
-if idx_net != "network":
-    agent.spl_query = agent.spl_query.replace("index=network", f"index={idx_net}")
-if idx_nf != "netflow":
-    agent.spl_query = agent.spl_query.replace("index=netflow", f"index={idx_nf}")
+# Allow customer-specific Splunk index overrides without rebuilding Docker images
+INDEX_OVERRIDES = {
+    "index=network": ("SPLUNK_INDEX_NETWORK", "network"),
+    "index=netflow": ("SPLUNK_INDEX_NETFLOW", "netflow"),
+    "index=aci": ("SPLUNK_INDEX_ACI", "aci"),
+    "index=firewall": ("SPLUNK_INDEX_FIREWALL", "firewall"),
+    "index=dns": ("SPLUNK_INDEX_DNS", "dns"),
+    "index=threat_activity": ("SPLUNK_INDEX_THREAT_ACTIVITY", "threat_activity"),
+}
+for token_str, (env_var, default_val) in INDEX_OVERRIDES.items():
+    custom_val = os.getenv(env_var, default_val)
+    if custom_val != default_val:
+        agent.spl_query = agent.spl_query.replace(token_str, f"index={custom_val}")
 
 app = FastAPI(
-    title=f"Salt Typhoon Agent — {agent.ttp_id} ({agent.agent_name})",
-    version="2.1.0",
+    title=f"AI-NetSecOps Agent — {agent.ttp_id} ({agent.agent_name})",
+    version="2.2.0",
 )
 
 
@@ -78,6 +85,7 @@ app = FastAPI(
 def health():
     return {
         "status": "ok",
+        "version": "2.2.0",
         "ttp_id": agent.ttp_id,
         "agent_name": agent.agent_name,
         "mitre_techniques": agent.mitre_techniques,

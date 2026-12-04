@@ -24,6 +24,63 @@ spec:
     spec:
       containers:
         - env:
+            - name: "AGENT_TTP_ID"
+              value: "ST-TTP-1"
+            - name: "DEPLOYMENT_PHASE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "DEPLOYMENT_PHASE"
+                  name: "salt-typhoon-config"
+            - name: "LLM_BASE_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_BASE_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_ACI"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_ACI"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_FIREWALL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_FIREWALL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_THREAT_ACTIVITY"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_THREAT_ACTIVITY"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MODEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MODEL"
+                  name: "salt-typhoon-config"
+            - name: "ORCHESTRATOR_MAX_WORKERS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ORCHESTRATOR_MAX_WORKERS"
+                  name: "salt-typhoon-config"
+            - name: "SIMULATOR_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SIMULATOR_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_DNS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_DNS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETWORK"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETWORK"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
             - name: "ENVIRONMENT_NAME"
               valueFrom:
                 configMapKeyRef:
@@ -34,50 +91,35 @@ spec:
                 configMapKeyRef:
                   key: "LLM_MAX_TOKENS"
                   name: "salt-typhoon-config"
-            - name: "LOG_LEVEL"
+            - name: "LLM_PROVIDER"
               valueFrom:
                 configMapKeyRef:
-                  key: "LOG_LEVEL"
-                  name: "salt-typhoon-config"
-            - name: "SIMULATOR_URL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SIMULATOR_URL"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_INDEX_NETWORK"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_INDEX_NETWORK"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_MCP_URL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_MCP_URL"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_TIMEOUT_SECONDS"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_TIMEOUT_SECONDS"
-                  name: "salt-typhoon-config"
-            - name: "BEDROCK_REGION"
-              valueFrom:
-                configMapKeyRef:
-                  key: "BEDROCK_REGION"
-                  name: "salt-typhoon-config"
-            - name: "LLM_BASE_URL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_BASE_URL"
+                  key: "LLM_PROVIDER"
                   name: "salt-typhoon-config"
             - name: "LLM_RETRIES"
               valueFrom:
                 configMapKeyRef:
                   key: "LLM_RETRIES"
                   name: "salt-typhoon-config"
+            - name: "LLM_TEMPERATURE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_TEMPERATURE"
+                  name: "salt-typhoon-config"
+            - name: "LOG_LEVEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LOG_LEVEL"
+                  name: "salt-typhoon-config"
             - name: "SPLUNK_DEFAULT_EARLIEST"
               valueFrom:
                 configMapKeyRef:
                   key: "SPLUNK_DEFAULT_EARLIEST"
+                  name: "salt-typhoon-config"
+            - name: "AGENT_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "AGENT_TIMEOUT_SECONDS"
                   name: "salt-typhoon-config"
             - name: "SPLUNK_DEFAULT_LATEST"
               valueFrom:
@@ -89,45 +131,40 @@ spec:
                 configMapKeyRef:
                   key: "SPLUNK_INDEX_NETFLOW"
                   name: "salt-typhoon-config"
-            - name: "AGENT_TIMEOUT_SECONDS"
+            - name: "SPLUNK_MCP_URL"
               valueFrom:
                 configMapKeyRef:
-                  key: "AGENT_TIMEOUT_SECONDS"
-                  name: "salt-typhoon-config"
-            - name: "DEPLOYMENT_PHASE"
-              valueFrom:
-                configMapKeyRef:
-                  key: "DEPLOYMENT_PHASE"
-                  name: "salt-typhoon-config"
-            - name: "LLM_MODEL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_MODEL"
-                  name: "salt-typhoon-config"
-            - name: "LLM_PROVIDER"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_PROVIDER"
-                  name: "salt-typhoon-config"
-            - name: "LLM_TEMPERATURE"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_TEMPERATURE"
+                  key: "SPLUNK_MCP_URL"
                   name: "salt-typhoon-config"
             - name: "SPLUNK_MCP_VERIFY_SSL"
               valueFrom:
                 configMapKeyRef:
                   key: "SPLUNK_MCP_VERIFY_SSL"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/agent-st-ttp-1:1.0.0"
+            - name: "BEDROCK_REGION"
+              valueFrom:
+                configMapKeyRef:
+                  key: "BEDROCK_REGION"
+                  name: "salt-typhoon-config"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.2.0"
           imagePullPolicy: "IfNotPresent"
-          name: "agent-st-ttp-1"
+          name: "netsecops-agent"
           ports:
             - containerPort: 8080
               protocol: "TCP"
-          resources: {}
+          resources:
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
           terminationMessagePath: "/dev/termination-log"
           terminationMessagePolicy: "File"
+          envFrom:
+            - secretRef:
+                name: "ai-netsecops-secrets"
+                optional: true
       dnsPolicy: "ClusterFirst"
       restartPolicy: "Always"
       schedulerName: "default-scheduler"
@@ -176,60 +213,37 @@ spec:
     spec:
       containers:
         - env:
-            - name: "SPLUNK_TIMEOUT_SECONDS"
+            - name: "AGENT_TTP_ID"
+              value: "ST-TTP-2"
+            - name: "LLM_MAX_TOKENS"
               valueFrom:
                 configMapKeyRef:
-                  key: "SPLUNK_TIMEOUT_SECONDS"
+                  key: "LLM_MAX_TOKENS"
                   name: "salt-typhoon-config"
-            - name: "LLM_TEMPERATURE"
+            - name: "SIMULATOR_URL"
               valueFrom:
                 configMapKeyRef:
-                  key: "LLM_TEMPERATURE"
+                  key: "SIMULATOR_URL"
                   name: "salt-typhoon-config"
-            - name: "LOG_LEVEL"
+            - name: "SPLUNK_INDEX_ACI"
               valueFrom:
                 configMapKeyRef:
-                  key: "LOG_LEVEL"
+                  key: "SPLUNK_INDEX_ACI"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_DNS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_DNS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_FIREWALL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_FIREWALL"
                   name: "salt-typhoon-config"
             - name: "SPLUNK_INDEX_NETWORK"
               valueFrom:
                 configMapKeyRef:
                   key: "SPLUNK_INDEX_NETWORK"
-                  name: "salt-typhoon-config"
-            - name: "LLM_MODEL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_MODEL"
-                  name: "salt-typhoon-config"
-            - name: "LLM_RETRIES"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_RETRIES"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_DEFAULT_EARLIEST"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_DEFAULT_EARLIEST"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_MCP_URL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_MCP_URL"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_MCP_VERIFY_SSL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_MCP_VERIFY_SSL"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_DEFAULT_LATEST"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_DEFAULT_LATEST"
-                  name: "salt-typhoon-config"
-            - name: "BEDROCK_REGION"
-              valueFrom:
-                configMapKeyRef:
-                  key: "BEDROCK_REGION"
                   name: "salt-typhoon-config"
             - name: "DEPLOYMENT_PHASE"
               valueFrom:
@@ -241,45 +255,105 @@ spec:
                 configMapKeyRef:
                   key: "ENVIRONMENT_NAME"
                   name: "salt-typhoon-config"
-            - name: "LLM_MAX_TOKENS"
+            - name: "LLM_MODEL"
               valueFrom:
                 configMapKeyRef:
-                  key: "LLM_MAX_TOKENS"
+                  key: "LLM_MODEL"
                   name: "salt-typhoon-config"
-            - name: "LLM_PROVIDER"
+            - name: "LLM_RETRIES"
               valueFrom:
                 configMapKeyRef:
-                  key: "LLM_PROVIDER"
+                  key: "LLM_RETRIES"
                   name: "salt-typhoon-config"
-            - name: "SIMULATOR_URL"
+            - name: "LLM_TEMPERATURE"
               valueFrom:
                 configMapKeyRef:
-                  key: "SIMULATOR_URL"
+                  key: "LLM_TEMPERATURE"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_EARLIEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_EARLIEST"
                   name: "salt-typhoon-config"
             - name: "SPLUNK_INDEX_NETFLOW"
               valueFrom:
                 configMapKeyRef:
                   key: "SPLUNK_INDEX_NETFLOW"
                   name: "salt-typhoon-config"
-            - name: "AGENT_TIMEOUT_SECONDS"
+            - name: "SPLUNK_TIMEOUT_SECONDS"
               valueFrom:
                 configMapKeyRef:
-                  key: "AGENT_TIMEOUT_SECONDS"
+                  key: "SPLUNK_TIMEOUT_SECONDS"
                   name: "salt-typhoon-config"
             - name: "LLM_BASE_URL"
               valueFrom:
                 configMapKeyRef:
                   key: "LLM_BASE_URL"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/agent-st-ttp-2:1.0.0"
+            - name: "LLM_PROVIDER"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_PROVIDER"
+                  name: "salt-typhoon-config"
+            - name: "ORCHESTRATOR_MAX_WORKERS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ORCHESTRATOR_MAX_WORKERS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_LATEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_LATEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_THREAT_ACTIVITY"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_THREAT_ACTIVITY"
+                  name: "salt-typhoon-config"
+            - name: "AGENT_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "AGENT_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "BEDROCK_REGION"
+              valueFrom:
+                configMapKeyRef:
+                  key: "BEDROCK_REGION"
+                  name: "salt-typhoon-config"
+            - name: "LOG_LEVEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LOG_LEVEL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_VERIFY_SSL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_VERIFY_SSL"
+                  name: "salt-typhoon-config"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.2.0"
           imagePullPolicy: "IfNotPresent"
-          name: "agent-st-ttp-2"
+          name: "netsecops-agent"
           ports:
             - containerPort: 8080
               protocol: "TCP"
-          resources: {}
+          resources:
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
           terminationMessagePath: "/dev/termination-log"
           terminationMessagePolicy: "File"
+          envFrom:
+            - secretRef:
+                name: "ai-netsecops-secrets"
+                optional: true
       dnsPolicy: "ClusterFirst"
       restartPolicy: "Always"
       schedulerName: "default-scheduler"
@@ -328,85 +402,57 @@ spec:
     spec:
       containers:
         - env:
-            - name: "AGENT_TIMEOUT_SECONDS"
+            - name: "AGENT_TTP_ID"
+              value: "ST-TTP-3"
+            - name: "DEPLOYMENT_PHASE"
               valueFrom:
                 configMapKeyRef:
-                  key: "AGENT_TIMEOUT_SECONDS"
+                  key: "DEPLOYMENT_PHASE"
                   name: "salt-typhoon-config"
-            - name: "LLM_BASE_URL"
+            - name: "LLM_MODEL"
               valueFrom:
                 configMapKeyRef:
-                  key: "LLM_BASE_URL"
+                  key: "LLM_MODEL"
                   name: "salt-typhoon-config"
-            - name: "LLM_PROVIDER"
+            - name: "ORCHESTRATOR_MAX_WORKERS"
               valueFrom:
                 configMapKeyRef:
-                  key: "LLM_PROVIDER"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_INDEX_NETFLOW"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_INDEX_NETFLOW"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_MCP_VERIFY_SSL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_MCP_VERIFY_SSL"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_TIMEOUT_SECONDS"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_TIMEOUT_SECONDS"
-                  name: "salt-typhoon-config"
-            - name: "ENVIRONMENT_NAME"
-              valueFrom:
-                configMapKeyRef:
-                  key: "ENVIRONMENT_NAME"
-                  name: "salt-typhoon-config"
-            - name: "LLM_MAX_TOKENS"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_MAX_TOKENS"
-                  name: "salt-typhoon-config"
-            - name: "LLM_RETRIES"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_RETRIES"
+                  key: "ORCHESTRATOR_MAX_WORKERS"
                   name: "salt-typhoon-config"
             - name: "SIMULATOR_URL"
               valueFrom:
                 configMapKeyRef:
                   key: "SIMULATOR_URL"
                   name: "salt-typhoon-config"
-            - name: "SPLUNK_DEFAULT_EARLIEST"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_DEFAULT_EARLIEST"
-                  name: "salt-typhoon-config"
-            - name: "DEPLOYMENT_PHASE"
-              valueFrom:
-                configMapKeyRef:
-                  key: "DEPLOYMENT_PHASE"
-                  name: "salt-typhoon-config"
-            - name: "LOG_LEVEL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LOG_LEVEL"
-                  name: "salt-typhoon-config"
             - name: "SPLUNK_DEFAULT_LATEST"
               valueFrom:
                 configMapKeyRef:
                   key: "SPLUNK_DEFAULT_LATEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_DNS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_DNS"
+                  name: "salt-typhoon-config"
+            - name: "AGENT_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "AGENT_TIMEOUT_SECONDS"
                   name: "salt-typhoon-config"
             - name: "BEDROCK_REGION"
               valueFrom:
                 configMapKeyRef:
                   key: "BEDROCK_REGION"
                   name: "salt-typhoon-config"
-            - name: "LLM_MODEL"
+            - name: "ENVIRONMENT_NAME"
               valueFrom:
                 configMapKeyRef:
-                  key: "LLM_MODEL"
+                  key: "ENVIRONMENT_NAME"
+                  name: "salt-typhoon-config"
+            - name: "LLM_BASE_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_BASE_URL"
                   name: "salt-typhoon-config"
             - name: "LLM_TEMPERATURE"
               valueFrom:
@@ -418,20 +464,85 @@ spec:
                 configMapKeyRef:
                   key: "SPLUNK_INDEX_NETWORK"
                   name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_THREAT_ACTIVITY"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_THREAT_ACTIVITY"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_VERIFY_SSL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_VERIFY_SSL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MAX_TOKENS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MAX_TOKENS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_EARLIEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_EARLIEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETFLOW"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETFLOW"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "LLM_PROVIDER"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_PROVIDER"
+                  name: "salt-typhoon-config"
+            - name: "LLM_RETRIES"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_RETRIES"
+                  name: "salt-typhoon-config"
+            - name: "LOG_LEVEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LOG_LEVEL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_ACI"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_ACI"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_FIREWALL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_FIREWALL"
+                  name: "salt-typhoon-config"
             - name: "SPLUNK_MCP_URL"
               valueFrom:
                 configMapKeyRef:
                   key: "SPLUNK_MCP_URL"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/agent-st-ttp-3:1.0.0"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.2.0"
           imagePullPolicy: "IfNotPresent"
-          name: "agent-st-ttp-3"
+          name: "netsecops-agent"
           ports:
             - containerPort: 8080
               protocol: "TCP"
-          resources: {}
+          resources:
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
           terminationMessagePath: "/dev/termination-log"
           terminationMessagePolicy: "File"
+          envFrom:
+            - secretRef:
+                name: "ai-netsecops-secrets"
+                optional: true
       dnsPolicy: "ClusterFirst"
       restartPolicy: "Always"
       schedulerName: "default-scheduler"
@@ -480,55 +591,92 @@ spec:
     spec:
       containers:
         - env:
-            - name: "DEPLOYMENT_PHASE"
+            - name: "AGENT_TTP_ID"
+              value: "ST-TTP-4"
+            - name: "SPLUNK_INDEX_NETFLOW"
               valueFrom:
                 configMapKeyRef:
-                  key: "DEPLOYMENT_PHASE"
+                  key: "SPLUNK_INDEX_NETFLOW"
                   name: "salt-typhoon-config"
-            - name: "LLM_MAX_TOKENS"
+            - name: "SPLUNK_MCP_URL"
               valueFrom:
                 configMapKeyRef:
-                  key: "LLM_MAX_TOKENS"
-                  name: "salt-typhoon-config"
-            - name: "LLM_TEMPERATURE"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_TEMPERATURE"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_DEFAULT_LATEST"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_DEFAULT_LATEST"
+                  key: "SPLUNK_MCP_URL"
                   name: "salt-typhoon-config"
             - name: "BEDROCK_REGION"
               valueFrom:
                 configMapKeyRef:
                   key: "BEDROCK_REGION"
                   name: "salt-typhoon-config"
+            - name: "LLM_BASE_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_BASE_URL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_RETRIES"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_RETRIES"
+                  name: "salt-typhoon-config"
+            - name: "LLM_TEMPERATURE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_TEMPERATURE"
+                  name: "salt-typhoon-config"
             - name: "LOG_LEVEL"
               valueFrom:
                 configMapKeyRef:
                   key: "LOG_LEVEL"
                   name: "salt-typhoon-config"
-            - name: "SPLUNK_INDEX_NETFLOW"
+            - name: "SPLUNK_INDEX_NETWORK"
               valueFrom:
                 configMapKeyRef:
-                  key: "SPLUNK_INDEX_NETFLOW"
+                  key: "SPLUNK_INDEX_NETWORK"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_THREAT_ACTIVITY"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_THREAT_ACTIVITY"
+                  name: "salt-typhoon-config"
+            - name: "DEPLOYMENT_PHASE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "DEPLOYMENT_PHASE"
+                  name: "salt-typhoon-config"
+            - name: "ENVIRONMENT_NAME"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ENVIRONMENT_NAME"
+                  name: "salt-typhoon-config"
+            - name: "ORCHESTRATOR_MAX_WORKERS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ORCHESTRATOR_MAX_WORKERS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_EARLIEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_EARLIEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_LATEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_LATEST"
                   name: "salt-typhoon-config"
             - name: "SPLUNK_TIMEOUT_SECONDS"
               valueFrom:
                 configMapKeyRef:
                   key: "SPLUNK_TIMEOUT_SECONDS"
                   name: "salt-typhoon-config"
-            - name: "AGENT_TIMEOUT_SECONDS"
+            - name: "SIMULATOR_URL"
               valueFrom:
                 configMapKeyRef:
-                  key: "AGENT_TIMEOUT_SECONDS"
+                  key: "SIMULATOR_URL"
                   name: "salt-typhoon-config"
-            - name: "ENVIRONMENT_NAME"
+            - name: "LLM_MAX_TOKENS"
               valueFrom:
                 configMapKeyRef:
-                  key: "ENVIRONMENT_NAME"
+                  key: "LLM_MAX_TOKENS"
                   name: "salt-typhoon-config"
             - name: "LLM_MODEL"
               valueFrom:
@@ -540,50 +688,50 @@ spec:
                 configMapKeyRef:
                   key: "LLM_PROVIDER"
                   name: "salt-typhoon-config"
-            - name: "LLM_RETRIES"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_RETRIES"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_DEFAULT_EARLIEST"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_DEFAULT_EARLIEST"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_INDEX_NETWORK"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_INDEX_NETWORK"
-                  name: "salt-typhoon-config"
-            - name: "LLM_BASE_URL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_BASE_URL"
-                  name: "salt-typhoon-config"
-            - name: "SIMULATOR_URL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SIMULATOR_URL"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_MCP_URL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_MCP_URL"
-                  name: "salt-typhoon-config"
             - name: "SPLUNK_MCP_VERIFY_SSL"
               valueFrom:
                 configMapKeyRef:
                   key: "SPLUNK_MCP_VERIFY_SSL"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/agent-st-ttp-4:1.0.0"
+            - name: "AGENT_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "AGENT_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_ACI"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_ACI"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_DNS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_DNS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_FIREWALL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_FIREWALL"
+                  name: "salt-typhoon-config"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.2.0"
           imagePullPolicy: "IfNotPresent"
-          name: "agent-st-ttp-4"
+          name: "netsecops-agent"
           ports:
             - containerPort: 8080
               protocol: "TCP"
-          resources: {}
+          resources:
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
           terminationMessagePath: "/dev/termination-log"
           terminationMessagePolicy: "File"
+          envFrom:
+            - secretRef:
+                name: "ai-netsecops-secrets"
+                optional: true
       dnsPolicy: "ClusterFirst"
       restartPolicy: "Always"
       schedulerName: "default-scheduler"
@@ -632,70 +780,12 @@ spec:
     spec:
       containers:
         - env:
-            - name: "ENVIRONMENT_NAME"
+            - name: "AGENT_TTP_ID"
+              value: "ST-TTP-5"
+            - name: "SPLUNK_INDEX_DNS"
               valueFrom:
                 configMapKeyRef:
-                  key: "ENVIRONMENT_NAME"
-                  name: "salt-typhoon-config"
-            - name: "LLM_MODEL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_MODEL"
-                  name: "salt-typhoon-config"
-            - name: "LLM_RETRIES"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_RETRIES"
-                  name: "salt-typhoon-config"
-            - name: "LLM_TEMPERATURE"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_TEMPERATURE"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_MCP_VERIFY_SSL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_MCP_VERIFY_SSL"
-                  name: "salt-typhoon-config"
-            - name: "DEPLOYMENT_PHASE"
-              valueFrom:
-                configMapKeyRef:
-                  key: "DEPLOYMENT_PHASE"
-                  name: "salt-typhoon-config"
-            - name: "LOG_LEVEL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LOG_LEVEL"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_INDEX_NETFLOW"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_INDEX_NETFLOW"
-                  name: "salt-typhoon-config"
-            - name: "AGENT_TIMEOUT_SECONDS"
-              valueFrom:
-                configMapKeyRef:
-                  key: "AGENT_TIMEOUT_SECONDS"
-                  name: "salt-typhoon-config"
-            - name: "LLM_BASE_URL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_BASE_URL"
-                  name: "salt-typhoon-config"
-            - name: "LLM_MAX_TOKENS"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_MAX_TOKENS"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_DEFAULT_EARLIEST"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_DEFAULT_EARLIEST"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_INDEX_NETWORK"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_INDEX_NETWORK"
+                  key: "SPLUNK_INDEX_DNS"
                   name: "salt-typhoon-config"
             - name: "SPLUNK_MCP_URL"
               valueFrom:
@@ -712,30 +802,125 @@ spec:
                 configMapKeyRef:
                   key: "BEDROCK_REGION"
                   name: "salt-typhoon-config"
-            - name: "LLM_PROVIDER"
+            - name: "DEPLOYMENT_PHASE"
               valueFrom:
                 configMapKeyRef:
-                  key: "LLM_PROVIDER"
+                  key: "DEPLOYMENT_PHASE"
+                  name: "salt-typhoon-config"
+            - name: "LLM_TEMPERATURE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_TEMPERATURE"
                   name: "salt-typhoon-config"
             - name: "SIMULATOR_URL"
               valueFrom:
                 configMapKeyRef:
                   key: "SIMULATOR_URL"
                   name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_FIREWALL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_FIREWALL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETFLOW"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETFLOW"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETWORK"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETWORK"
+                  name: "salt-typhoon-config"
+            - name: "ENVIRONMENT_NAME"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ENVIRONMENT_NAME"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MAX_TOKENS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MAX_TOKENS"
+                  name: "salt-typhoon-config"
+            - name: "LOG_LEVEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LOG_LEVEL"
+                  name: "salt-typhoon-config"
+            - name: "ORCHESTRATOR_MAX_WORKERS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ORCHESTRATOR_MAX_WORKERS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_VERIFY_SSL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_VERIFY_SSL"
+                  name: "salt-typhoon-config"
+            - name: "AGENT_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "AGENT_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "LLM_RETRIES"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_RETRIES"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_EARLIEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_EARLIEST"
+                  name: "salt-typhoon-config"
             - name: "SPLUNK_DEFAULT_LATEST"
               valueFrom:
                 configMapKeyRef:
                   key: "SPLUNK_DEFAULT_LATEST"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/agent-st-ttp-5:1.0.0"
+            - name: "SPLUNK_INDEX_THREAT_ACTIVITY"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_THREAT_ACTIVITY"
+                  name: "salt-typhoon-config"
+            - name: "LLM_BASE_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_BASE_URL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MODEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MODEL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_PROVIDER"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_PROVIDER"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_ACI"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_ACI"
+                  name: "salt-typhoon-config"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.2.0"
           imagePullPolicy: "IfNotPresent"
-          name: "agent-st-ttp-5"
+          name: "netsecops-agent"
           ports:
             - containerPort: 8080
               protocol: "TCP"
-          resources: {}
+          resources:
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
           terminationMessagePath: "/dev/termination-log"
           terminationMessagePolicy: "File"
+          envFrom:
+            - secretRef:
+                name: "ai-netsecops-secrets"
+                optional: true
       dnsPolicy: "ClusterFirst"
       restartPolicy: "Always"
       schedulerName: "default-scheduler"
@@ -784,45 +969,32 @@ spec:
     spec:
       containers:
         - env:
-            - name: "DEPLOYMENT_PHASE"
-              valueFrom:
-                configMapKeyRef:
-                  key: "DEPLOYMENT_PHASE"
-                  name: "salt-typhoon-config"
-            - name: "ENVIRONMENT_NAME"
-              valueFrom:
-                configMapKeyRef:
-                  key: "ENVIRONMENT_NAME"
-                  name: "salt-typhoon-config"
-            - name: "LOG_LEVEL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LOG_LEVEL"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_INDEX_NETFLOW"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_INDEX_NETFLOW"
-                  name: "salt-typhoon-config"
-            - name: "LLM_PROVIDER"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_PROVIDER"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_DEFAULT_LATEST"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_DEFAULT_LATEST"
-                  name: "salt-typhoon-config"
+            - name: "AGENT_TTP_ID"
+              value: "ST-TTP-6"
             - name: "AGENT_TIMEOUT_SECONDS"
               valueFrom:
                 configMapKeyRef:
                   key: "AGENT_TIMEOUT_SECONDS"
                   name: "salt-typhoon-config"
-            - name: "LLM_BASE_URL"
+            - name: "DEPLOYMENT_PHASE"
               valueFrom:
                 configMapKeyRef:
-                  key: "LLM_BASE_URL"
+                  key: "DEPLOYMENT_PHASE"
+                  name: "salt-typhoon-config"
+            - name: "LLM_RETRIES"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_RETRIES"
+                  name: "salt-typhoon-config"
+            - name: "ORCHESTRATOR_MAX_WORKERS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ORCHESTRATOR_MAX_WORKERS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_FIREWALL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_FIREWALL"
                   name: "salt-typhoon-config"
             - name: "LLM_MAX_TOKENS"
               valueFrom:
@@ -834,6 +1006,31 @@ spec:
                 configMapKeyRef:
                   key: "LLM_MODEL"
                   name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_LATEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_LATEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_DNS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_DNS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETWORK"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETWORK"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_THREAT_ACTIVITY"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_THREAT_ACTIVITY"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_URL"
+                  name: "salt-typhoon-config"
             - name: "SIMULATOR_URL"
               valueFrom:
                 configMapKeyRef:
@@ -844,50 +1041,75 @@ spec:
                 configMapKeyRef:
                   key: "SPLUNK_DEFAULT_EARLIEST"
                   name: "salt-typhoon-config"
-            - name: "SPLUNK_MCP_URL"
+            - name: "SPLUNK_INDEX_ACI"
               valueFrom:
                 configMapKeyRef:
-                  key: "SPLUNK_MCP_URL"
+                  key: "SPLUNK_INDEX_ACI"
                   name: "salt-typhoon-config"
-            - name: "BEDROCK_REGION"
+            - name: "SPLUNK_INDEX_NETFLOW"
               valueFrom:
                 configMapKeyRef:
-                  key: "BEDROCK_REGION"
-                  name: "salt-typhoon-config"
-            - name: "LLM_RETRIES"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_RETRIES"
-                  name: "salt-typhoon-config"
-            - name: "LLM_TEMPERATURE"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_TEMPERATURE"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_INDEX_NETWORK"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_INDEX_NETWORK"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_MCP_VERIFY_SSL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_MCP_VERIFY_SSL"
+                  key: "SPLUNK_INDEX_NETFLOW"
                   name: "salt-typhoon-config"
             - name: "SPLUNK_TIMEOUT_SECONDS"
               valueFrom:
                 configMapKeyRef:
                   key: "SPLUNK_TIMEOUT_SECONDS"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/agent-st-ttp-6:1.0.0"
+            - name: "BEDROCK_REGION"
+              valueFrom:
+                configMapKeyRef:
+                  key: "BEDROCK_REGION"
+                  name: "salt-typhoon-config"
+            - name: "ENVIRONMENT_NAME"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ENVIRONMENT_NAME"
+                  name: "salt-typhoon-config"
+            - name: "LLM_BASE_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_BASE_URL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_PROVIDER"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_PROVIDER"
+                  name: "salt-typhoon-config"
+            - name: "LLM_TEMPERATURE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_TEMPERATURE"
+                  name: "salt-typhoon-config"
+            - name: "LOG_LEVEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LOG_LEVEL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_VERIFY_SSL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_VERIFY_SSL"
+                  name: "salt-typhoon-config"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.2.0"
           imagePullPolicy: "IfNotPresent"
-          name: "agent-st-ttp-6"
+          name: "netsecops-agent"
           ports:
             - containerPort: 8080
               protocol: "TCP"
-          resources: {}
+          resources:
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
           terminationMessagePath: "/dev/termination-log"
           terminationMessagePolicy: "File"
+          envFrom:
+            - secretRef:
+                name: "ai-netsecops-secrets"
+                optional: true
       dnsPolicy: "ClusterFirst"
       restartPolicy: "Always"
       schedulerName: "default-scheduler"
@@ -936,80 +1158,37 @@ spec:
     spec:
       containers:
         - env:
-            - name: "SPLUNK_INDEX_NETFLOW"
+            - name: "AGENT_TTP_ID"
+              value: "ST-TTP-7"
+            - name: "SPLUNK_TIMEOUT_SECONDS"
               valueFrom:
                 configMapKeyRef:
-                  key: "SPLUNK_INDEX_NETFLOW"
-                  name: "salt-typhoon-config"
-            - name: "AGENT_TIMEOUT_SECONDS"
-              valueFrom:
-                configMapKeyRef:
-                  key: "AGENT_TIMEOUT_SECONDS"
-                  name: "salt-typhoon-config"
-            - name: "DEPLOYMENT_PHASE"
-              valueFrom:
-                configMapKeyRef:
-                  key: "DEPLOYMENT_PHASE"
+                  key: "SPLUNK_TIMEOUT_SECONDS"
                   name: "salt-typhoon-config"
             - name: "ENVIRONMENT_NAME"
               valueFrom:
                 configMapKeyRef:
                   key: "ENVIRONMENT_NAME"
                   name: "salt-typhoon-config"
-            - name: "LLM_BASE_URL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_BASE_URL"
-                  name: "salt-typhoon-config"
-            - name: "LLM_PROVIDER"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_PROVIDER"
-                  name: "salt-typhoon-config"
             - name: "LLM_RETRIES"
               valueFrom:
                 configMapKeyRef:
                   key: "LLM_RETRIES"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETFLOW"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETFLOW"
                   name: "salt-typhoon-config"
             - name: "SPLUNK_INDEX_NETWORK"
               valueFrom:
                 configMapKeyRef:
                   key: "SPLUNK_INDEX_NETWORK"
                   name: "salt-typhoon-config"
-            - name: "LLM_MAX_TOKENS"
+            - name: "AGENT_TIMEOUT_SECONDS"
               valueFrom:
                 configMapKeyRef:
-                  key: "LLM_MAX_TOKENS"
-                  name: "salt-typhoon-config"
-            - name: "LOG_LEVEL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LOG_LEVEL"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_MCP_VERIFY_SSL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_MCP_VERIFY_SSL"
-                  name: "salt-typhoon-config"
-            - name: "LLM_TEMPERATURE"
-              valueFrom:
-                configMapKeyRef:
-                  key: "LLM_TEMPERATURE"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_DEFAULT_EARLIEST"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_DEFAULT_EARLIEST"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_MCP_URL"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_MCP_URL"
-                  name: "salt-typhoon-config"
-            - name: "SPLUNK_TIMEOUT_SECONDS"
-              valueFrom:
-                configMapKeyRef:
-                  key: "SPLUNK_TIMEOUT_SECONDS"
+                  key: "AGENT_TIMEOUT_SECONDS"
                   name: "salt-typhoon-config"
             - name: "BEDROCK_REGION"
               valueFrom:
@@ -1031,15 +1210,95 @@ spec:
                 configMapKeyRef:
                   key: "SPLUNK_DEFAULT_LATEST"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/agent-st-ttp-7:1.0.0"
+            - name: "LLM_BASE_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_BASE_URL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_PROVIDER"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_PROVIDER"
+                  name: "salt-typhoon-config"
+            - name: "LLM_TEMPERATURE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_TEMPERATURE"
+                  name: "salt-typhoon-config"
+            - name: "LOG_LEVEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LOG_LEVEL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_EARLIEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_EARLIEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_ACI"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_ACI"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_THREAT_ACTIVITY"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_THREAT_ACTIVITY"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_VERIFY_SSL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_VERIFY_SSL"
+                  name: "salt-typhoon-config"
+            - name: "DEPLOYMENT_PHASE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "DEPLOYMENT_PHASE"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MAX_TOKENS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MAX_TOKENS"
+                  name: "salt-typhoon-config"
+            - name: "ORCHESTRATOR_MAX_WORKERS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ORCHESTRATOR_MAX_WORKERS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_DNS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_DNS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_FIREWALL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_FIREWALL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_URL"
+                  name: "salt-typhoon-config"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.2.0"
           imagePullPolicy: "IfNotPresent"
-          name: "agent-st-ttp-7"
+          name: "netsecops-agent"
           ports:
             - containerPort: 8080
               protocol: "TCP"
-          resources: {}
+          resources:
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
           terminationMessagePath: "/dev/termination-log"
           terminationMessagePolicy: "File"
+          envFrom:
+            - secretRef:
+                name: "ai-netsecops-secrets"
+                optional: true
       dnsPolicy: "ClusterFirst"
       restartPolicy: "Always"
       schedulerName: "default-scheduler"
@@ -1060,4 +1319,1894 @@ spec:
       targetPort: 8080
   selector:
     app: "agent-st-ttp-7"
+  type: "ClusterIP"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  labels:
+    app: "agent-uc-08"
+  name: "agent-uc-08"
+  namespace: "ai-netsecops"
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: "agent-uc-08"
+  strategy:
+    rollingUpdate:
+      maxSurge: "25%"
+      maxUnavailable: "25%"
+    type: "RollingUpdate"
+  template:
+    metadata:
+      labels:
+        app: "agent-uc-08"
+    spec:
+      containers:
+        - env:
+            - name: "AGENT_TTP_ID"
+              value: "UC-08"
+            - name: "AGENT_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "AGENT_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "BEDROCK_REGION"
+              valueFrom:
+                configMapKeyRef:
+                  key: "BEDROCK_REGION"
+                  name: "salt-typhoon-config"
+            - name: "DEPLOYMENT_PHASE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "DEPLOYMENT_PHASE"
+                  name: "salt-typhoon-config"
+            - name: "ENVIRONMENT_NAME"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ENVIRONMENT_NAME"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MAX_TOKENS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MAX_TOKENS"
+                  name: "salt-typhoon-config"
+            - name: "LLM_PROVIDER"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_PROVIDER"
+                  name: "salt-typhoon-config"
+            - name: "LOG_LEVEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LOG_LEVEL"
+                  name: "salt-typhoon-config"
+            - name: "SIMULATOR_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SIMULATOR_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_LATEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_LATEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_ACI"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_ACI"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETWORK"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETWORK"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_THREAT_ACTIVITY"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_THREAT_ACTIVITY"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "LLM_BASE_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_BASE_URL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_RETRIES"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_RETRIES"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_EARLIEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_EARLIEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_DNS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_DNS"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MODEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MODEL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_TEMPERATURE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_TEMPERATURE"
+                  name: "salt-typhoon-config"
+            - name: "ORCHESTRATOR_MAX_WORKERS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ORCHESTRATOR_MAX_WORKERS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_FIREWALL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_FIREWALL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETFLOW"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETFLOW"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_VERIFY_SSL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_VERIFY_SSL"
+                  name: "salt-typhoon-config"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.2.0"
+          imagePullPolicy: "IfNotPresent"
+          name: "netsecops-agent"
+          ports:
+            - containerPort: 8080
+              protocol: "TCP"
+          resources:
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+          terminationMessagePath: "/dev/termination-log"
+          terminationMessagePolicy: "File"
+          envFrom:
+            - secretRef:
+                name: "ai-netsecops-secrets"
+                optional: true
+      dnsPolicy: "ClusterFirst"
+      restartPolicy: "Always"
+      schedulerName: "default-scheduler"
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  labels:
+    app: "agent-uc-08"
+  name: "agent-uc-08"
+  namespace: "ai-netsecops"
+spec:
+  ports:
+    - port: 8080
+      protocol: "TCP"
+      targetPort: 8080
+  selector:
+    app: "agent-uc-08"
+  type: "ClusterIP"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  labels:
+    app: "agent-uc-10"
+  name: "agent-uc-10"
+  namespace: "ai-netsecops"
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: "agent-uc-10"
+  strategy:
+    rollingUpdate:
+      maxSurge: "25%"
+      maxUnavailable: "25%"
+    type: "RollingUpdate"
+  template:
+    metadata:
+      labels:
+        app: "agent-uc-10"
+    spec:
+      containers:
+        - env:
+            - name: "AGENT_TTP_ID"
+              value: "UC-10"
+            - name: "ORCHESTRATOR_MAX_WORKERS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ORCHESTRATOR_MAX_WORKERS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_ACI"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_ACI"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_DNS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_DNS"
+                  name: "salt-typhoon-config"
+            - name: "BEDROCK_REGION"
+              valueFrom:
+                configMapKeyRef:
+                  key: "BEDROCK_REGION"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MODEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MODEL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_PROVIDER"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_PROVIDER"
+                  name: "salt-typhoon-config"
+            - name: "LOG_LEVEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LOG_LEVEL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_EARLIEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_EARLIEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_URL"
+                  name: "salt-typhoon-config"
+            - name: "AGENT_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "AGENT_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "LLM_TEMPERATURE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_TEMPERATURE"
+                  name: "salt-typhoon-config"
+            - name: "SIMULATOR_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SIMULATOR_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_FIREWALL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_FIREWALL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETFLOW"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETFLOW"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETWORK"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETWORK"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_VERIFY_SSL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_VERIFY_SSL"
+                  name: "salt-typhoon-config"
+            - name: "DEPLOYMENT_PHASE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "DEPLOYMENT_PHASE"
+                  name: "salt-typhoon-config"
+            - name: "LLM_BASE_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_BASE_URL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MAX_TOKENS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MAX_TOKENS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_LATEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_LATEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_THREAT_ACTIVITY"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_THREAT_ACTIVITY"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "ENVIRONMENT_NAME"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ENVIRONMENT_NAME"
+                  name: "salt-typhoon-config"
+            - name: "LLM_RETRIES"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_RETRIES"
+                  name: "salt-typhoon-config"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.2.0"
+          imagePullPolicy: "IfNotPresent"
+          name: "netsecops-agent"
+          ports:
+            - containerPort: 8080
+              protocol: "TCP"
+          resources:
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+          terminationMessagePath: "/dev/termination-log"
+          terminationMessagePolicy: "File"
+          envFrom:
+            - secretRef:
+                name: "ai-netsecops-secrets"
+                optional: true
+      dnsPolicy: "ClusterFirst"
+      restartPolicy: "Always"
+      schedulerName: "default-scheduler"
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  labels:
+    app: "agent-uc-10"
+  name: "agent-uc-10"
+  namespace: "ai-netsecops"
+spec:
+  ports:
+    - port: 8080
+      protocol: "TCP"
+      targetPort: 8080
+  selector:
+    app: "agent-uc-10"
+  type: "ClusterIP"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  labels:
+    app: "agent-uc-11"
+  name: "agent-uc-11"
+  namespace: "ai-netsecops"
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: "agent-uc-11"
+  strategy:
+    rollingUpdate:
+      maxSurge: "25%"
+      maxUnavailable: "25%"
+    type: "RollingUpdate"
+  template:
+    metadata:
+      labels:
+        app: "agent-uc-11"
+    spec:
+      containers:
+        - env:
+            - name: "AGENT_TTP_ID"
+              value: "UC-11"
+            - name: "SPLUNK_DEFAULT_EARLIEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_EARLIEST"
+                  name: "salt-typhoon-config"
+            - name: "DEPLOYMENT_PHASE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "DEPLOYMENT_PHASE"
+                  name: "salt-typhoon-config"
+            - name: "LLM_BASE_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_BASE_URL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_PROVIDER"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_PROVIDER"
+                  name: "salt-typhoon-config"
+            - name: "LLM_RETRIES"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_RETRIES"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_ACI"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_ACI"
+                  name: "salt-typhoon-config"
+            - name: "BEDROCK_REGION"
+              valueFrom:
+                configMapKeyRef:
+                  key: "BEDROCK_REGION"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MODEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MODEL"
+                  name: "salt-typhoon-config"
+            - name: "SIMULATOR_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SIMULATOR_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_VERIFY_SSL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_VERIFY_SSL"
+                  name: "salt-typhoon-config"
+            - name: "LOG_LEVEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LOG_LEVEL"
+                  name: "salt-typhoon-config"
+            - name: "ORCHESTRATOR_MAX_WORKERS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ORCHESTRATOR_MAX_WORKERS"
+                  name: "salt-typhoon-config"
+            - name: "AGENT_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "AGENT_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "ENVIRONMENT_NAME"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ENVIRONMENT_NAME"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MAX_TOKENS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MAX_TOKENS"
+                  name: "salt-typhoon-config"
+            - name: "LLM_TEMPERATURE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_TEMPERATURE"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_LATEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_LATEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_DNS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_DNS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_FIREWALL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_FIREWALL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETFLOW"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETFLOW"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETWORK"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETWORK"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_THREAT_ACTIVITY"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_THREAT_ACTIVITY"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.2.0"
+          imagePullPolicy: "IfNotPresent"
+          name: "netsecops-agent"
+          ports:
+            - containerPort: 8080
+              protocol: "TCP"
+          resources:
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+          terminationMessagePath: "/dev/termination-log"
+          terminationMessagePolicy: "File"
+          envFrom:
+            - secretRef:
+                name: "ai-netsecops-secrets"
+                optional: true
+      dnsPolicy: "ClusterFirst"
+      restartPolicy: "Always"
+      schedulerName: "default-scheduler"
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  labels:
+    app: "agent-uc-11"
+  name: "agent-uc-11"
+  namespace: "ai-netsecops"
+spec:
+  ports:
+    - port: 8080
+      protocol: "TCP"
+      targetPort: 8080
+  selector:
+    app: "agent-uc-11"
+  type: "ClusterIP"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  labels:
+    app: "agent-uc-12"
+  name: "agent-uc-12"
+  namespace: "ai-netsecops"
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: "agent-uc-12"
+  strategy:
+    rollingUpdate:
+      maxSurge: "25%"
+      maxUnavailable: "25%"
+    type: "RollingUpdate"
+  template:
+    metadata:
+      labels:
+        app: "agent-uc-12"
+    spec:
+      containers:
+        - env:
+            - name: "AGENT_TTP_ID"
+              value: "UC-12"
+            - name: "SPLUNK_INDEX_FIREWALL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_FIREWALL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETFLOW"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETFLOW"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETWORK"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETWORK"
+                  name: "salt-typhoon-config"
+            - name: "DEPLOYMENT_PHASE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "DEPLOYMENT_PHASE"
+                  name: "salt-typhoon-config"
+            - name: "LLM_RETRIES"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_RETRIES"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_EARLIEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_EARLIEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_ACI"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_ACI"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_THREAT_ACTIVITY"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_THREAT_ACTIVITY"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_VERIFY_SSL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_VERIFY_SSL"
+                  name: "salt-typhoon-config"
+            - name: "BEDROCK_REGION"
+              valueFrom:
+                configMapKeyRef:
+                  key: "BEDROCK_REGION"
+                  name: "salt-typhoon-config"
+            - name: "LLM_BASE_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_BASE_URL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MAX_TOKENS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MAX_TOKENS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "AGENT_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "AGENT_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "ENVIRONMENT_NAME"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ENVIRONMENT_NAME"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MODEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MODEL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_TEMPERATURE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_TEMPERATURE"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_DNS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_DNS"
+                  name: "salt-typhoon-config"
+            - name: "LLM_PROVIDER"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_PROVIDER"
+                  name: "salt-typhoon-config"
+            - name: "LOG_LEVEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LOG_LEVEL"
+                  name: "salt-typhoon-config"
+            - name: "ORCHESTRATOR_MAX_WORKERS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ORCHESTRATOR_MAX_WORKERS"
+                  name: "salt-typhoon-config"
+            - name: "SIMULATOR_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SIMULATOR_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_LATEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_LATEST"
+                  name: "salt-typhoon-config"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.2.0"
+          imagePullPolicy: "IfNotPresent"
+          name: "netsecops-agent"
+          ports:
+            - containerPort: 8080
+              protocol: "TCP"
+          resources:
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+          terminationMessagePath: "/dev/termination-log"
+          terminationMessagePolicy: "File"
+          envFrom:
+            - secretRef:
+                name: "ai-netsecops-secrets"
+                optional: true
+      dnsPolicy: "ClusterFirst"
+      restartPolicy: "Always"
+      schedulerName: "default-scheduler"
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  labels:
+    app: "agent-uc-12"
+  name: "agent-uc-12"
+  namespace: "ai-netsecops"
+spec:
+  ports:
+    - port: 8080
+      protocol: "TCP"
+      targetPort: 8080
+  selector:
+    app: "agent-uc-12"
+  type: "ClusterIP"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  labels:
+    app: "agent-uc-13"
+  name: "agent-uc-13"
+  namespace: "ai-netsecops"
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: "agent-uc-13"
+  strategy:
+    rollingUpdate:
+      maxSurge: "25%"
+      maxUnavailable: "25%"
+    type: "RollingUpdate"
+  template:
+    metadata:
+      labels:
+        app: "agent-uc-13"
+    spec:
+      containers:
+        - env:
+            - name: "AGENT_TTP_ID"
+              value: "UC-13"
+            - name: "LLM_MODEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MODEL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_RETRIES"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_RETRIES"
+                  name: "salt-typhoon-config"
+            - name: "ORCHESTRATOR_MAX_WORKERS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ORCHESTRATOR_MAX_WORKERS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_LATEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_LATEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_ACI"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_ACI"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETWORK"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETWORK"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_VERIFY_SSL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_VERIFY_SSL"
+                  name: "salt-typhoon-config"
+            - name: "DEPLOYMENT_PHASE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "DEPLOYMENT_PHASE"
+                  name: "salt-typhoon-config"
+            - name: "ENVIRONMENT_NAME"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ENVIRONMENT_NAME"
+                  name: "salt-typhoon-config"
+            - name: "LLM_TEMPERATURE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_TEMPERATURE"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETFLOW"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETFLOW"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_URL"
+                  name: "salt-typhoon-config"
+            - name: "AGENT_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "AGENT_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MAX_TOKENS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MAX_TOKENS"
+                  name: "salt-typhoon-config"
+            - name: "LOG_LEVEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LOG_LEVEL"
+                  name: "salt-typhoon-config"
+            - name: "SIMULATOR_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SIMULATOR_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_EARLIEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_EARLIEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_DNS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_DNS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_FIREWALL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_FIREWALL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_THREAT_ACTIVITY"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_THREAT_ACTIVITY"
+                  name: "salt-typhoon-config"
+            - name: "BEDROCK_REGION"
+              valueFrom:
+                configMapKeyRef:
+                  key: "BEDROCK_REGION"
+                  name: "salt-typhoon-config"
+            - name: "LLM_BASE_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_BASE_URL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_PROVIDER"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_PROVIDER"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.2.0"
+          imagePullPolicy: "IfNotPresent"
+          name: "netsecops-agent"
+          ports:
+            - containerPort: 8080
+              protocol: "TCP"
+          resources:
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+          terminationMessagePath: "/dev/termination-log"
+          terminationMessagePolicy: "File"
+          envFrom:
+            - secretRef:
+                name: "ai-netsecops-secrets"
+                optional: true
+      dnsPolicy: "ClusterFirst"
+      restartPolicy: "Always"
+      schedulerName: "default-scheduler"
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  labels:
+    app: "agent-uc-13"
+  name: "agent-uc-13"
+  namespace: "ai-netsecops"
+spec:
+  ports:
+    - port: 8080
+      protocol: "TCP"
+      targetPort: 8080
+  selector:
+    app: "agent-uc-13"
+  type: "ClusterIP"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  labels:
+    app: "agent-uc-18"
+  name: "agent-uc-18"
+  namespace: "ai-netsecops"
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: "agent-uc-18"
+  strategy:
+    rollingUpdate:
+      maxSurge: "25%"
+      maxUnavailable: "25%"
+    type: "RollingUpdate"
+  template:
+    metadata:
+      labels:
+        app: "agent-uc-18"
+    spec:
+      containers:
+        - env:
+            - name: "AGENT_TTP_ID"
+              value: "UC-18"
+            - name: "AGENT_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "AGENT_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "ENVIRONMENT_NAME"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ENVIRONMENT_NAME"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MODEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MODEL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_RETRIES"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_RETRIES"
+                  name: "salt-typhoon-config"
+            - name: "LLM_TEMPERATURE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_TEMPERATURE"
+                  name: "salt-typhoon-config"
+            - name: "LOG_LEVEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LOG_LEVEL"
+                  name: "salt-typhoon-config"
+            - name: "SIMULATOR_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SIMULATOR_URL"
+                  name: "salt-typhoon-config"
+            - name: "BEDROCK_REGION"
+              valueFrom:
+                configMapKeyRef:
+                  key: "BEDROCK_REGION"
+                  name: "salt-typhoon-config"
+            - name: "ORCHESTRATOR_MAX_WORKERS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ORCHESTRATOR_MAX_WORKERS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_EARLIEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_EARLIEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_THREAT_ACTIVITY"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_THREAT_ACTIVITY"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_URL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_BASE_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_BASE_URL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MAX_TOKENS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MAX_TOKENS"
+                  name: "salt-typhoon-config"
+            - name: "LLM_PROVIDER"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_PROVIDER"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_ACI"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_ACI"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_DNS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_DNS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_FIREWALL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_FIREWALL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "DEPLOYMENT_PHASE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "DEPLOYMENT_PHASE"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_LATEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_LATEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETFLOW"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETFLOW"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETWORK"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETWORK"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_VERIFY_SSL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_VERIFY_SSL"
+                  name: "salt-typhoon-config"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.2.0"
+          imagePullPolicy: "IfNotPresent"
+          name: "netsecops-agent"
+          ports:
+            - containerPort: 8080
+              protocol: "TCP"
+          resources:
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+          terminationMessagePath: "/dev/termination-log"
+          terminationMessagePolicy: "File"
+          envFrom:
+            - secretRef:
+                name: "ai-netsecops-secrets"
+                optional: true
+      dnsPolicy: "ClusterFirst"
+      restartPolicy: "Always"
+      schedulerName: "default-scheduler"
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  labels:
+    app: "agent-uc-18"
+  name: "agent-uc-18"
+  namespace: "ai-netsecops"
+spec:
+  ports:
+    - port: 8080
+      protocol: "TCP"
+      targetPort: 8080
+  selector:
+    app: "agent-uc-18"
+  type: "ClusterIP"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  labels:
+    app: "agent-uc-19"
+  name: "agent-uc-19"
+  namespace: "ai-netsecops"
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: "agent-uc-19"
+  strategy:
+    rollingUpdate:
+      maxSurge: "25%"
+      maxUnavailable: "25%"
+    type: "RollingUpdate"
+  template:
+    metadata:
+      labels:
+        app: "agent-uc-19"
+    spec:
+      containers:
+        - env:
+            - name: "AGENT_TTP_ID"
+              value: "UC-19"
+            - name: "ENVIRONMENT_NAME"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ENVIRONMENT_NAME"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MAX_TOKENS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MAX_TOKENS"
+                  name: "salt-typhoon-config"
+            - name: "LLM_RETRIES"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_RETRIES"
+                  name: "salt-typhoon-config"
+            - name: "LOG_LEVEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LOG_LEVEL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_THREAT_ACTIVITY"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_THREAT_ACTIVITY"
+                  name: "salt-typhoon-config"
+            - name: "AGENT_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "AGENT_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "DEPLOYMENT_PHASE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "DEPLOYMENT_PHASE"
+                  name: "salt-typhoon-config"
+            - name: "LLM_PROVIDER"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_PROVIDER"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_ACI"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_ACI"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_FIREWALL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_FIREWALL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETWORK"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETWORK"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MODEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MODEL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_TEMPERATURE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_TEMPERATURE"
+                  name: "salt-typhoon-config"
+            - name: "ORCHESTRATOR_MAX_WORKERS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ORCHESTRATOR_MAX_WORKERS"
+                  name: "salt-typhoon-config"
+            - name: "SIMULATOR_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SIMULATOR_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_EARLIEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_EARLIEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_DNS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_DNS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETFLOW"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETFLOW"
+                  name: "salt-typhoon-config"
+            - name: "BEDROCK_REGION"
+              valueFrom:
+                configMapKeyRef:
+                  key: "BEDROCK_REGION"
+                  name: "salt-typhoon-config"
+            - name: "LLM_BASE_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_BASE_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_LATEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_LATEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_VERIFY_SSL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_VERIFY_SSL"
+                  name: "salt-typhoon-config"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.2.0"
+          imagePullPolicy: "IfNotPresent"
+          name: "netsecops-agent"
+          ports:
+            - containerPort: 8080
+              protocol: "TCP"
+          resources:
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+          terminationMessagePath: "/dev/termination-log"
+          terminationMessagePolicy: "File"
+          envFrom:
+            - secretRef:
+                name: "ai-netsecops-secrets"
+                optional: true
+      dnsPolicy: "ClusterFirst"
+      restartPolicy: "Always"
+      schedulerName: "default-scheduler"
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  labels:
+    app: "agent-uc-19"
+  name: "agent-uc-19"
+  namespace: "ai-netsecops"
+spec:
+  ports:
+    - port: 8080
+      protocol: "TCP"
+      targetPort: 8080
+  selector:
+    app: "agent-uc-19"
+  type: "ClusterIP"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  labels:
+    app: "agent-uc-20"
+  name: "agent-uc-20"
+  namespace: "ai-netsecops"
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: "agent-uc-20"
+  strategy:
+    rollingUpdate:
+      maxSurge: "25%"
+      maxUnavailable: "25%"
+    type: "RollingUpdate"
+  template:
+    metadata:
+      labels:
+        app: "agent-uc-20"
+    spec:
+      containers:
+        - env:
+            - name: "AGENT_TTP_ID"
+              value: "UC-20"
+            - name: "LLM_MAX_TOKENS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MAX_TOKENS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETFLOW"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETFLOW"
+                  name: "salt-typhoon-config"
+            - name: "AGENT_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "AGENT_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "LLM_BASE_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_BASE_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_ACI"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_ACI"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETWORK"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETWORK"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_THREAT_ACTIVITY"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_THREAT_ACTIVITY"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_URL"
+                  name: "salt-typhoon-config"
+            - name: "BEDROCK_REGION"
+              valueFrom:
+                configMapKeyRef:
+                  key: "BEDROCK_REGION"
+                  name: "salt-typhoon-config"
+            - name: "ENVIRONMENT_NAME"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ENVIRONMENT_NAME"
+                  name: "salt-typhoon-config"
+            - name: "LLM_PROVIDER"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_PROVIDER"
+                  name: "salt-typhoon-config"
+            - name: "LLM_TEMPERATURE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_TEMPERATURE"
+                  name: "salt-typhoon-config"
+            - name: "LOG_LEVEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LOG_LEVEL"
+                  name: "salt-typhoon-config"
+            - name: "SIMULATOR_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SIMULATOR_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_VERIFY_SSL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_VERIFY_SSL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MODEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MODEL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_RETRIES"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_RETRIES"
+                  name: "salt-typhoon-config"
+            - name: "ORCHESTRATOR_MAX_WORKERS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ORCHESTRATOR_MAX_WORKERS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_EARLIEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_EARLIEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_LATEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_LATEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_DNS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_DNS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_FIREWALL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_FIREWALL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "DEPLOYMENT_PHASE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "DEPLOYMENT_PHASE"
+                  name: "salt-typhoon-config"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.2.0"
+          imagePullPolicy: "IfNotPresent"
+          name: "netsecops-agent"
+          ports:
+            - containerPort: 8080
+              protocol: "TCP"
+          resources:
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+          terminationMessagePath: "/dev/termination-log"
+          terminationMessagePolicy: "File"
+          envFrom:
+            - secretRef:
+                name: "ai-netsecops-secrets"
+                optional: true
+      dnsPolicy: "ClusterFirst"
+      restartPolicy: "Always"
+      schedulerName: "default-scheduler"
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  labels:
+    app: "agent-uc-20"
+  name: "agent-uc-20"
+  namespace: "ai-netsecops"
+spec:
+  ports:
+    - port: 8080
+      protocol: "TCP"
+      targetPort: 8080
+  selector:
+    app: "agent-uc-20"
+  type: "ClusterIP"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  labels:
+    app: "agent-uc-26"
+  name: "agent-uc-26"
+  namespace: "ai-netsecops"
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: "agent-uc-26"
+  strategy:
+    rollingUpdate:
+      maxSurge: "25%"
+      maxUnavailable: "25%"
+    type: "RollingUpdate"
+  template:
+    metadata:
+      labels:
+        app: "agent-uc-26"
+    spec:
+      containers:
+        - env:
+            - name: "AGENT_TTP_ID"
+              value: "UC-26"
+            - name: "LLM_MODEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MODEL"
+                  name: "salt-typhoon-config"
+            - name: "ORCHESTRATOR_MAX_WORKERS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ORCHESTRATOR_MAX_WORKERS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_EARLIEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_EARLIEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETFLOW"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETFLOW"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_VERIFY_SSL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_VERIFY_SSL"
+                  name: "salt-typhoon-config"
+            - name: "AGENT_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "AGENT_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "LLM_BASE_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_BASE_URL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MAX_TOKENS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MAX_TOKENS"
+                  name: "salt-typhoon-config"
+            - name: "LLM_TEMPERATURE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_TEMPERATURE"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_FIREWALL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_FIREWALL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETWORK"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETWORK"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "DEPLOYMENT_PHASE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "DEPLOYMENT_PHASE"
+                  name: "salt-typhoon-config"
+            - name: "LLM_PROVIDER"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_PROVIDER"
+                  name: "salt-typhoon-config"
+            - name: "LLM_RETRIES"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_RETRIES"
+                  name: "salt-typhoon-config"
+            - name: "LOG_LEVEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LOG_LEVEL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_LATEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_LATEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_ACI"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_ACI"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_THREAT_ACTIVITY"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_THREAT_ACTIVITY"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_URL"
+                  name: "salt-typhoon-config"
+            - name: "BEDROCK_REGION"
+              valueFrom:
+                configMapKeyRef:
+                  key: "BEDROCK_REGION"
+                  name: "salt-typhoon-config"
+            - name: "ENVIRONMENT_NAME"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ENVIRONMENT_NAME"
+                  name: "salt-typhoon-config"
+            - name: "SIMULATOR_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SIMULATOR_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_DNS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_DNS"
+                  name: "salt-typhoon-config"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.2.0"
+          imagePullPolicy: "IfNotPresent"
+          name: "netsecops-agent"
+          ports:
+            - containerPort: 8080
+              protocol: "TCP"
+          resources:
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+          terminationMessagePath: "/dev/termination-log"
+          terminationMessagePolicy: "File"
+          envFrom:
+            - secretRef:
+                name: "ai-netsecops-secrets"
+                optional: true
+      dnsPolicy: "ClusterFirst"
+      restartPolicy: "Always"
+      schedulerName: "default-scheduler"
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  labels:
+    app: "agent-uc-26"
+  name: "agent-uc-26"
+  namespace: "ai-netsecops"
+spec:
+  ports:
+    - port: 8080
+      protocol: "TCP"
+      targetPort: 8080
+  selector:
+    app: "agent-uc-26"
+  type: "ClusterIP"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  labels:
+    app: "agent-aegis"
+  name: "agent-aegis"
+  namespace: "ai-netsecops"
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: "agent-aegis"
+  strategy:
+    rollingUpdate:
+      maxSurge: "25%"
+      maxUnavailable: "25%"
+    type: "RollingUpdate"
+  template:
+    metadata:
+      labels:
+        app: "agent-aegis"
+    spec:
+      containers:
+        - env:
+            - name: "AGENT_TTP_ID"
+              value: "AEGIS"
+            - name: "SPLUNK_INDEX_ACI"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_ACI"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_DNS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_DNS"
+                  name: "salt-typhoon-config"
+            - name: "AGENT_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "AGENT_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "ORCHESTRATOR_MAX_WORKERS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ORCHESTRATOR_MAX_WORKERS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_FIREWALL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_FIREWALL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_TIMEOUT_SECONDS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_TIMEOUT_SECONDS"
+                  name: "salt-typhoon-config"
+            - name: "BEDROCK_REGION"
+              valueFrom:
+                configMapKeyRef:
+                  key: "BEDROCK_REGION"
+                  name: "salt-typhoon-config"
+            - name: "DEPLOYMENT_PHASE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "DEPLOYMENT_PHASE"
+                  name: "salt-typhoon-config"
+            - name: "LLM_PROVIDER"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_PROVIDER"
+                  name: "salt-typhoon-config"
+            - name: "LLM_RETRIES"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_RETRIES"
+                  name: "salt-typhoon-config"
+            - name: "LOG_LEVEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LOG_LEVEL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETFLOW"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETFLOW"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_NETWORK"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_NETWORK"
+                  name: "salt-typhoon-config"
+            - name: "ENVIRONMENT_NAME"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ENVIRONMENT_NAME"
+                  name: "salt-typhoon-config"
+            - name: "LLM_TEMPERATURE"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_TEMPERATURE"
+                  name: "salt-typhoon-config"
+            - name: "SIMULATOR_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SIMULATOR_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_EARLIEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_EARLIEST"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_THREAT_ACTIVITY"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_THREAT_ACTIVITY"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_URL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_MCP_VERIFY_SSL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_MCP_VERIFY_SSL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_BASE_URL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_BASE_URL"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MAX_TOKENS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MAX_TOKENS"
+                  name: "salt-typhoon-config"
+            - name: "LLM_MODEL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "LLM_MODEL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_DEFAULT_LATEST"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_DEFAULT_LATEST"
+                  name: "salt-typhoon-config"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.2.0"
+          imagePullPolicy: "IfNotPresent"
+          name: "netsecops-agent"
+          ports:
+            - containerPort: 8080
+              protocol: "TCP"
+          resources:
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+          terminationMessagePath: "/dev/termination-log"
+          terminationMessagePolicy: "File"
+          envFrom:
+            - secretRef:
+                name: "ai-netsecops-secrets"
+                optional: true
+      dnsPolicy: "ClusterFirst"
+      restartPolicy: "Always"
+      schedulerName: "default-scheduler"
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  labels:
+    app: "agent-aegis"
+  name: "agent-aegis"
+  namespace: "ai-netsecops"
+spec:
+  ports:
+    - port: 8080
+      protocol: "TCP"
+      targetPort: 8080
+  selector:
+    app: "agent-aegis"
   type: "ClusterIP"

@@ -119,7 +119,32 @@ spec:
                 configMapKeyRef:
                   key: "DEPLOYMENT_PHASE"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/orchestrator-ui:1.0.0"
+            - name: "SPLUNK_INDEX_ACI"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_ACI"
+                  name: "salt-typhoon-config"
+            - name: "ORCHESTRATOR_MAX_WORKERS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "ORCHESTRATOR_MAX_WORKERS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_DNS"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_DNS"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_FIREWALL"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_FIREWALL"
+                  name: "salt-typhoon-config"
+            - name: "SPLUNK_INDEX_THREAT_ACTIVITY"
+              valueFrom:
+                configMapKeyRef:
+                  key: "SPLUNK_INDEX_THREAT_ACTIVITY"
+                  name: "salt-typhoon-config"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/orchestrator-ui:2.2.0"
           imagePullPolicy: "IfNotPresent"
           name: "orchestrator-ui"
           ports:
@@ -128,6 +153,10 @@ spec:
           resources: {}
           terminationMessagePath: "/dev/termination-log"
           terminationMessagePolicy: "File"
+          envFrom:
+            - secretRef:
+                name: "ai-netsecops-secrets"
+                optional: true
       dnsPolicy: "ClusterFirst"
       restartPolicy: "Always"
       schedulerName: "default-scheduler"
