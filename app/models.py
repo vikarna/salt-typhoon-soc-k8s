@@ -7,6 +7,17 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+class SplunkWebhookPayload(BaseModel):
+    """Standard JSON payload sent by Splunk Enterprise / ES Alert Webhook action."""
+    sid: str = ""
+    search_name: str = ""
+    app: str = "search"
+    owner: str = "admin"
+    results_link: str = ""
+    result: Dict[str, Any] = Field(default_factory=dict)
+    results: List[Dict[str, Any]] = Field(default_factory=list)
+
+
 class Phase2Action(BaseModel):
     target_device: str
     action_type: str = Field(
@@ -27,6 +38,9 @@ class EvidenceSummary(BaseModel):
     query_duration_ms: int
     sample_events: List[Dict[str, Any]] = Field(default_factory=list)
     enrichment_data: Dict[str, Any] = Field(default_factory=dict)
+    trigger_source: str = "on_demand_scan"  # on_demand_scan | splunk_webhook
+    splunk_sid: str = ""
+    splunk_results_link: str = ""
 
 
 class AgentAdvisory(BaseModel):
