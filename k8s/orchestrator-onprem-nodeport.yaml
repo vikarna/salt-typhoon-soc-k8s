@@ -154,6 +154,9 @@ spec:
           resources: {}
           terminationMessagePath: "/dev/termination-log"
           terminationMessagePolicy: "File"
+          volumeMounts:
+            - mountPath: "/data"
+              name: "orchestrator-data"
           envFrom:
             - secretRef:
                 name: "ai-netsecops-secrets"
@@ -161,8 +164,25 @@ spec:
       dnsPolicy: "ClusterFirst"
       restartPolicy: "Always"
       schedulerName: "default-scheduler"
-      securityContext: {}
+      securityContext:
+        fsGroup: 10001
       terminationGracePeriodSeconds: 30
+      volumes:
+        - name: "orchestrator-data"
+          persistentVolumeClaim:
+            claimName: "orchestrator-data-pvc"
+---
+apiVersion: "v1"
+kind: "PersistentVolumeClaim"
+metadata:
+  name: "orchestrator-data-pvc"
+  namespace: "ai-netsecops"
+spec:
+  accessModes:
+    - "ReadWriteOnce"
+  resources:
+    requests:
+      storage: "2Gi"
 ---
 apiVersion: "v1"
 kind: "Service"

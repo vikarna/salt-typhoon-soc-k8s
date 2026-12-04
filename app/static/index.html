@@ -4,31 +4,216 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI-NetSecOps — Live SOC, Agent Factory &amp; Splunk Webhook Sync</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
-          },
-          colors: { navy: { 900: '#0B2E59', 800: '#133E73', 700: '#1D4F8C' } }
-        }
-      }
-    }
-  </script>
   <style>
-    body { background-color: #F8FAFC; color: #0F172A; -webkit-font-smoothing: antialiased; }
+    /* 100% Air-Gapped Local Stylesheet (Zero External CDNs) */
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+      background: #F8FAFC; color: #0F172A;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font-family: inherit; cursor: pointer; border: 0; background: none; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    a { text-decoration: none; color: inherit; }
+    input, textarea { font-family: inherit; outline: none; }
+    input:focus, textarea:focus { border-color: #0B2E59; box-shadow: 0 0 0 2px rgba(11,46,89,0.12); }
+    pre {
+      margin: 0; overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
     pre::-webkit-scrollbar { height: 6px; width: 6px; }
     pre::-webkit-scrollbar-track { background: #0F172A; }
     pre::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+
+    /* Layout & Utilities */
+    .hidden { display: none !important; }
+    .block { display: block; }
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .flex-1 { flex: 1 1 0%; }
+    .shrink-0 { flex-shrink: 0; }
+    .items-center { align-items: center; }
+    .items-baseline { align-items: baseline; }
+    .items-start { align-items: flex-start; }
+    .justify-center { justify-content: center; }
+    .justify-between { justify-content: space-between; }
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .w-full { width: 100%; }
+    .w-10 { width: 2.5rem; } .h-10 { height: 2.5rem; }
+    .w-6 { width: 1.5rem; } .h-6 { height: 1.5rem; }
+    .w-2 { width: 0.5rem; } .h-2 { height: 0.5rem; }
+    .w-1\.5 { width: 0.375rem; } .h-1\.5 { height: 0.375rem; }
+    .w-px { width: 1px; } .h-4 { height: 1rem; }
+    .max-w-\[1440px\] { max-width: 1440px; }
+    .max-h-48 { max-height: 12rem; }
+    .max-h-96 { max-height: 24rem; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .mt-0\.5 { margin-top: 0.125rem; } .mt-1 { margin-top: 0.25rem; }
+    .mb-1 { margin-bottom: 0.25rem; } .mb-2\.5 { margin-bottom: 0.625rem; }
+    .p-1 { padding: 0.25rem; } .p-2\.5 { padding: 0.625rem; } .p-3 { padding: 0.75rem; }
+    .p-3\.5 { padding: 0.875rem; } .p-4 { padding: 1rem; } .p-5 { padding: 1.25rem; }
+    .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+    .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+    .pt-1 { padding-top: 0.25rem; } .pt-2 { padding-top: 0.5rem; }
+    .pl-3\.5 { padding-left: 0.875rem; } .pr-3 { padding-right: 0.75rem; }
+    .gap-1 { gap: 0.25rem; } .gap-1\.5 { gap: 0.375rem; } .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; } .gap-3 { gap: 0.75rem; } .gap-3\.5 { gap: 0.875rem; } .gap-4 { gap: 1rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-2\.5 > * + * { margin-top: 0.625rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-3\.5 > * + * { margin-top: 0.875rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+
+    /* Borders, Radius, Shadows, Overflow */
+    .sticky { position: sticky; } .top-0 { top: 0; } .z-30 { z-index: 30; }
+    .overflow-hidden { overflow: hidden; } .overflow-x-auto { overflow-x: auto; }
+    .overflow-y-auto { overflow-y: auto; } .overflow-auto { overflow: auto; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rounded { border-radius: 0.25rem; } .rounded-md { border-radius: 0.375rem; }
+    .rounded-lg { border-radius: 0.5rem; } .rounded-xl { border-radius: 0.75rem; }
+    .rounded-2xl { border-radius: 1rem; } .rounded-full { border-radius: 9999px; }
+    .rounded-r-lg { border-top-right-radius: 0.5rem; border-bottom-right-radius: 0.5rem; }
+    .border { border: 1px solid #E2E8F0; }
+    .border-b { border-bottom: 1px solid #E2E8F0; }
+    .border-t { border-top: 1px solid #E2E8F0; }
+    .border-l-4 { border-left: 4px solid transparent; }
+    .shadow-sm { box-shadow: 0 1px 2px 0 rgba(15,23,42,0.06); }
+    .ring-1 { box-shadow: 0 0 0 1px rgba(11,46,89,0.22); }
+    .transition-all { transition: all 0.15s ease; }
+
+    /* Typography */
+    .text-left { text-align: left; }
+    .text-\[10px\] { font-size: 10px; line-height: 1.3; }
+    .text-\[11px\] { font-size: 11px; line-height: 1.35; }
+    .text-\[11\.5px\] { font-size: 11.5px; line-height: 1.5; }
+    .text-xs { font-size: 0.75rem; line-height: 1.4; }
+    .text-sm { font-size: 0.875rem; line-height: 1.4; }
+    .text-base { font-size: 1rem; line-height: 1.45; }
+    .text-lg { font-size: 1.125rem; line-height: 1.35; }
+    .text-xl { font-size: 1.25rem; line-height: 1.3; }
+    .text-2xl { font-size: 1.5rem; line-height: 1.2; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .font-semibold { font-weight: 600; } .font-bold { font-weight: 700; } .font-extrabold { font-weight: 800; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-tight { letter-spacing: -0.02em; } .tracking-wider { letter-spacing: 0.05em; }
+    .leading-none { line-height: 1; } .leading-relaxed { line-height: 1.6; }
+
+    /* Colors */
+    .bg-white { background-color: #FFFFFF; }
+    .bg-slate-50 { background-color: #F8FAFC; }
+    .bg-slate-50\/70 { background-color: rgba(248,250,252,0.7); }
+    .bg-slate-100 { background-color: #F1F5F9; }
+    .bg-slate-200 { background-color: #E2E8F0; }
+    .bg-slate-300 { background-color: #CBD5E1; }
+    .bg-slate-800 { background-color: #1E293B; }
+    .bg-slate-900 { background-color: #0F172A; }
+    .bg-navy-900 { background-color: #0B2E59; }
+    .bg-navy-900\/5 { background-color: rgba(11,46,89,0.05); }
+    .hover\:bg-navy-800:hover { background-color: #133E73; }
+    .hover\:bg-slate-50:hover { background-color: #F8FAFC; }
+    .hover\:bg-slate-100:hover { background-color: #F1F5F9; }
+    .bg-red-50\/40 { background-color: rgba(254,242,242,0.5); }
+    .bg-red-100 { background-color: #FEE2E2; }
+    .bg-red-600 { background-color: #DC2626; }
+    .hover\:bg-red-700:hover { background-color: #B91C1C; }
+    .bg-amber-50\/40 { background-color: rgba(255,251,235,0.55); }
+    .bg-amber-100 { background-color: #FEF3C7; }
+    .bg-sky-50 { background-color: #F0F9FF; }
+    .bg-sky-50\/50 { background-color: rgba(240,249,255,0.6); }
+    .bg-sky-100 { background-color: #E0F2FE; }
+    .bg-sky-500 { background-color: #0EA5E9; }
+    .bg-sky-600 { background-color: #0284C7; }
+    .bg-emerald-50 { background-color: #ECFDF5; }
+    .bg-emerald-100 { background-color: #D1FAE5; }
+    .bg-emerald-500 { background-color: #10B981; }
+    .bg-emerald-600 { background-color: #059669; }
+    .hover\:bg-emerald-700:hover { background-color: #047857; }
+    .bg-teal-700 { background-color: #0F766E; }
+    .hover\:bg-teal-800:hover { background-color: #115E59; }
+    .bg-indigo-50 { background-color: #EEF2FF; }
+
+    .text-white { color: #FFFFFF; }
+    .text-slate-100 { color: #F1F5F9; }
+    .text-slate-400 { color: #94A3B8; }
+    .text-slate-500 { color: #64748B; }
+    .text-slate-600 { color: #475569; }
+    .text-slate-700 { color: #334155; }
+    .text-slate-800 { color: #1E293B; }
+    .hover\:text-slate-900:hover { color: #0F172A; }
+    .text-navy-900 { color: #0B2E59; }
+    .text-red-700 { color: #B91C1C; }
+    .text-amber-200 { color: #FDE68A; }
+    .text-amber-300 { color: #FCD34D; }
+    .text-amber-800 { color: #92400E; }
+    .text-sky-300 { color: #7DD3FC; }
+    .text-sky-700 { color: #0369A1; }
+    .text-sky-800 { color: #075985; }
+    .text-emerald-300 { color: #6EE7B7; }
+    .text-emerald-700 { color: #047857; }
+    .text-emerald-800 { color: #065F46; }
+    .text-teal-700 { color: #0F766E; }
+    .text-teal-800 { color: #115E59; }
+    .text-indigo-600 { color: #4F46E5; }
+    .text-indigo-700 { color: #4338CA; }
+    .text-indigo-800 { color: #3730A3; }
+    .hover\:underline:hover { text-decoration: underline; }
+
+    .border-slate-200 { border-color: #E2E8F0; }
+    .border-slate-300 { border-color: #CBD5E1; }
+    .border-slate-700 { border-color: #334155; }
+    .border-navy-900 { border-color: #0B2E59; }
+    .border-red-200 { border-color: #FECACA; }
+    .border-red-500 { border-color: #EF4444; }
+    .border-amber-200 { border-color: #FDE68A; }
+    .border-amber-500 { border-color: #F59E0B; }
+    .border-sky-200 { border-color: #BAE6FD; }
+    .border-sky-600 { border-color: #0284C7; }
+    .border-emerald-200 { border-color: #A7F3D0; }
+    .border-indigo-200 { border-color: #C7D2FE; }
+
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+    .animate-pulse { animation: pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+
+    /* Responsive Breakpoints */
+    @media (min-width: 640px) {
+      .sm\:inline-block { display: inline-block; }
+      .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+      .sm\:text-sm { font-size: 0.875rem; }
+      .sm\:text-xl { font-size: 1.25rem; }
+      .sm\:text-\[13px\] { font-size: 13px; }
+      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .lg\:flex-row { flex-direction: row; }
+      .lg\:items-center { align-items: center; }
+      .lg\:justify-between { justify-content: space-between; }
+      .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+      .lg\:col-span-5 { grid-column: span 5 / span 5; }
+      .lg\:col-span-6 { grid-column: span 6 / span 6; }
+      .lg\:col-span-7 { grid-column: span 7 / span 7; }
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body>
 
   <!-- HEADER -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
@@ -44,18 +229,17 @@
         </div>
         <div>
           <div class="flex items-center gap-2.5 flex-wrap">
-            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-navy-900 leading-none">AI-NetSecOps v2.4</h1>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-navy-900 leading-none" style="margin:0">AI-NetSecOps v2.4</h1>
             <span class="hidden sm:inline-block h-4 w-px bg-slate-300"></span>
             <span class="text-xs sm:text-sm font-semibold text-slate-600">Event-Driven SOC + On-the-Fly Agent Factory</span>
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>LIVE K8S + SPLUNK MCP
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>AIR-GAPPED READY
             </span>
           </div>
-          <p class="text-xs text-slate-500 mt-0.5">7 Salt Typhoon TTPs &bull; 9 RJIL Customer UCs &bull; Aegis Talos/MISP &bull; Dynamic Agent Factory</p>
+          <p class="text-xs text-slate-500 mt-0.5" style="margin-bottom:0">7 Salt Typhoon TTPs &bull; 9 RJIL Customer UCs &bull; Aegis Talos/MISP &bull; Dynamic Agent Factory</p>
         </div>
       </div>
 
-      <!-- TOP VIEW TABS + PHASE TOGGLE -->
       <div class="flex flex-wrap items-center gap-2.5">
         <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200">
           <button id="tabBtnSoc" onclick="switchTab('soc')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 text-white shadow-sm">Live SOC</button>
@@ -72,42 +256,40 @@
     <!-- SHARED KPI BAR -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
       <div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm">
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Active Agents</p>
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500" style="margin:0">Active Agents</p>
         <div class="flex items-baseline gap-2 mt-1">
           <span id="kpiAgentsLoaded" class="text-2xl font-extrabold text-navy-900">17</span>
           <span id="kpiDynamicBadge" class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">0 dynamic</span>
         </div>
-        <p id="kpiModelInfo" class="text-xs text-slate-500 mt-1">Loading LLM info...</p>
+        <p id="kpiModelInfo" class="text-xs text-slate-500 mt-1" style="margin-bottom:0">Loading LLM info...</p>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm">
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Advisories Caught</p>
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500" style="margin:0">Advisories Caught</p>
         <div class="flex items-baseline gap-2 mt-1">
           <span id="kpiDetectedCount" class="text-2xl font-extrabold text-navy-900">0 Caught</span>
           <span id="kpiAuditCount" class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">0 stored</span>
         </div>
-        <p class="text-xs text-slate-500 mt-1">Persisted in SQLite audit trail</p>
+        <p class="text-xs text-slate-500 mt-1" style="margin-bottom:0">Persisted in SQLite audit trail</p>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm">
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Splunk Webhooks</p>
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500" style="margin:0">Splunk Webhooks</p>
         <div class="flex items-baseline gap-2 mt-1">
           <span id="kpiWebhooksCount" class="text-2xl font-extrabold text-navy-900">0 Events</span>
           <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Event-Driven</span>
         </div>
-        <p class="text-xs text-slate-500 mt-1">Async 202 + deduplication</p>
+        <p class="text-xs text-slate-500 mt-1" style="margin-bottom:0">Async 202 + deduplication</p>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm">
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Governance Phase</p>
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500" style="margin:0">Governance Phase</p>
         <div class="flex items-center justify-between gap-2 mt-1">
           <span id="kpiRiskValue" class="text-xl font-extrabold text-teal-700">Phase 1 Read-Only</span>
           <button onclick="togglePhase()" class="px-2 py-1 rounded border border-slate-200 text-[11px] font-semibold text-slate-600 hover:bg-slate-50">Switch Phase</button>
         </div>
-        <p id="kpiRiskSubtext" class="text-xs text-slate-500 mt-1">Zero automated device write-backs</p>
+        <p id="kpiRiskSubtext" class="text-xs text-slate-500 mt-1" style="margin-bottom:0">Zero automated device write-backs</p>
       </div>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- TAB 1: LIVE SOC DASHBOARD                                           -->
-    <!-- =================================================================== -->
+    <!-- TAB 1: LIVE SOC DASHBOARD -->
     <div id="viewSoc" class="space-y-4">
       <section class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
@@ -122,16 +304,16 @@
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <div class="lg:col-span-5 space-y-3">
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-navy-900 mb-2.5">Salt Typhoon TTPs (CISA AA25-239A) — 7 Agents</h2>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-navy-900 mb-2.5" style="margin-top:0">Salt Typhoon TTPs (CISA AA25-239A) — 7 Agents</h2>
             <div id="gridST" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
           </div>
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-teal-800 mb-2.5">RJIL Shortlisted Customer Use Cases &amp; Aegis Talos — 10 Agents</h2>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-teal-800 mb-2.5" style="margin-top:0">RJIL Shortlisted Customer Use Cases &amp; Aegis Talos — 10 Agents</h2>
             <div id="gridUC" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
           </div>
           <div id="dynCardWrap" class="hidden bg-white rounded-2xl border border-indigo-200 shadow-sm p-4">
             <div class="flex items-center justify-between mb-2.5">
-              <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-800">Dynamic Factory Agents (Synthesized On-the-Fly)</h2>
+              <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-800" style="margin:0">Dynamic Factory Agents (Synthesized On-the-Fly)</h2>
               <button onclick="switchTab('factory')" class="text-[11px] font-semibold text-indigo-600 hover:underline">+ Create New</button>
             </div>
             <div id="gridDYN" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
@@ -151,27 +333,27 @@
 
           <div class="p-5 space-y-3.5">
             <div>
-              <h2 id="briefingTitle" class="text-lg font-extrabold text-navy-900">On-Box Packet Capture &amp; SPAN Eavesdropping</h2>
-              <p id="briefingMeta" class="text-[11px] font-mono text-slate-500 mt-1">--</p>
+              <h2 id="briefingTitle" class="text-lg font-extrabold text-navy-900" style="margin:0">On-Box Packet Capture &amp; SPAN Eavesdropping</h2>
+              <p id="briefingMeta" class="text-[11px] font-mono text-slate-500 mt-1" style="margin-bottom:0">--</p>
             </div>
             <div class="pl-3.5 border-l-4 border-red-500 bg-red-50/40 rounded-r-lg py-2 pr-3">
-              <p class="text-[11px] font-bold uppercase tracking-wider text-red-700">What Happened (Live AI Analysis)</p>
-              <p id="briefingAttacker" class="text-xs sm:text-[13px] text-slate-700 mt-1 leading-relaxed">--</p>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-red-700" style="margin:0">What Happened (Live AI Analysis)</p>
+              <p id="briefingAttacker" class="text-xs sm:text-[13px] text-slate-700 mt-1 leading-relaxed" style="margin-bottom:0">--</p>
             </div>
             <div class="pl-3.5 border-l-4 border-amber-500 bg-amber-50/40 rounded-r-lg py-2 pr-3">
-              <p class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Business &amp; Network Impact</p>
-              <p id="briefingImpact" class="text-xs sm:text-[13px] text-slate-700 mt-1 leading-relaxed">--</p>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-amber-800" style="margin:0">Business &amp; Network Impact</p>
+              <p id="briefingImpact" class="text-xs sm:text-[13px] text-slate-700 mt-1 leading-relaxed" style="margin-bottom:0">--</p>
             </div>
             <div class="pl-3.5 border-l-4 border-sky-600 bg-sky-50/50 rounded-r-lg py-2 pr-3">
-              <p class="text-[11px] font-bold uppercase tracking-wider text-sky-800">How AI-NetSecOps Correlated It (Live Splunk MCP)</p>
-              <p id="briefingDetection" class="text-xs sm:text-[13px] text-slate-700 mt-1 leading-relaxed">--</p>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-sky-800" style="margin:0">How AI-NetSecOps Correlated It (Live Splunk MCP)</p>
+              <p id="briefingDetection" class="text-xs sm:text-[13px] text-slate-700 mt-1 leading-relaxed" style="margin-bottom:0">--</p>
             </div>
             <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
               <div class="flex items-center justify-between gap-2 flex-wrap">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-700">Recommended Containment</p>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-700" style="margin:0">Recommended Containment</p>
                 <span id="phaseBadge" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800 border border-sky-200">Phase 1: Advisory Only</span>
               </div>
-              <p id="briefingContainment" class="text-xs sm:text-[13px] text-slate-700 leading-relaxed">--</p>
+              <p id="briefingContainment" class="text-xs sm:text-[13px] text-slate-700 leading-relaxed" style="margin:0">--</p>
               <div id="phase2Controls" class="hidden pt-1">
                 <button id="btnApproveContain" onclick="approveContainment()" class="w-full px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">Approve &amp; Log Containment (Human-in-the-Loop)</button>
                 <div id="containedConfirmation" class="hidden rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 flex items-center justify-between text-xs text-emerald-800">
@@ -199,16 +381,13 @@
       </section>
     </div>
 
-    <!-- =================================================================== -->
-    <!-- TAB 2: ON-THE-FLY AGENT FACTORY (NEW TTP / CISCO TALOS ADVISORY)    -->
-    <!-- =================================================================== -->
+    <!-- TAB 2: AGENT FACTORY -->
     <div id="viewFactory" class="hidden space-y-4">
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <!-- Left: Advisory Input Form -->
         <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3.5">
           <div>
-            <h2 class="text-base font-extrabold text-navy-900">Synthesize New Agent On-the-Fly</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Paste a Cisco Talos advisory, CISA alert, or new customer TTP. The factory generates a strictly read-only SPL query, dry-runs it against live Splunk MCP, and saves a draft for human approval.</p>
+            <h2 class="text-base font-extrabold text-navy-900" style="margin:0">Synthesize New Agent On-the-Fly</h2>
+            <p class="text-xs text-slate-500 mt-0.5" style="margin-bottom:0">Paste a Cisco Talos advisory, CISA alert, or new customer TTP. The factory generates a strictly read-only SPL query, dry-runs it against live Splunk MCP, and saves a draft for human approval.</p>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
@@ -230,15 +409,14 @@
           <button id="btnSynthesize" onclick="runSynthesize()" class="w-full px-4 py-2.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold shadow-sm">
             Synthesize Agent + Validate SPL via Live Splunk MCP
           </button>
-          <p id="facStatus" class="text-xs font-semibold text-slate-600"></p>
+          <p id="facStatus" class="text-xs font-semibold text-slate-600" style="margin:0"></p>
         </div>
 
-        <!-- Right: Synthesized Dynamic Agents List (Draft & Active) -->
         <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
           <div class="flex items-center justify-between">
             <div>
-              <h2 class="text-base font-extrabold text-navy-900">Dynamic Agents Registry (SQLite)</h2>
-              <p class="text-xs text-slate-500">Review synthesized SPL + live MCP syntax validation before clicking Approve &amp; Activate.</p>
+              <h2 class="text-base font-extrabold text-navy-900" style="margin:0">Dynamic Agents Registry (SQLite)</h2>
+              <p class="text-xs text-slate-500" style="margin:2px 0 0">Review synthesized SPL + live MCP syntax validation before clicking Approve &amp; Activate.</p>
             </div>
             <button onclick="loadDynamicAgents()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Refresh</button>
           </div>
@@ -247,31 +425,29 @@
       </section>
     </div>
 
-    <!-- =================================================================== -->
-    <!-- TAB 3: SPLUNK ALERT WEBHOOK AUDIT & APPROACH 1 AUTO-SYNC            -->
-    <!-- =================================================================== -->
+    <!-- TAB 3: WEBHOOKS & APPROACH 1 ALERT SYNC -->
     <div id="viewSync" class="hidden space-y-4">
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
           <div class="flex items-center justify-between flex-wrap gap-2">
             <div>
-              <h2 class="text-base font-extrabold text-navy-900">Approach 1: Splunk REST API Alert Sync</h2>
-              <p class="text-xs text-slate-500">Auto-upserts all 17 built-in + active dynamic Splunk Alert Webhooks without manual Splunk Web clicks.</p>
+              <h2 class="text-base font-extrabold text-navy-900" style="margin:0">Approach 1: Splunk REST API Alert Sync</h2>
+              <p class="text-xs text-slate-500" style="margin:2px 0 0">Auto-upserts all 17 built-in + active dynamic Splunk Alert Webhooks without manual Splunk Web clicks.</p>
             </div>
             <div class="flex gap-2">
               <button onclick="runAlertSync(true)" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">Preview Sync (Dry-Run)</button>
               <button onclick="runAlertSync(false)" class="px-3 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold">Push Live to Splunk</button>
             </div>
           </div>
-          <p id="syncStatus" class="text-xs font-semibold text-slate-600"></p>
+          <p id="syncStatus" class="text-xs font-semibold text-slate-600" style="margin:0"></p>
           <pre id="syncOutput" class="p-3 rounded-lg bg-slate-900 text-slate-100 text-[11.5px] font-mono max-h-96 overflow-auto">Click "Preview Sync (Dry-Run)" to inspect all Splunk Alert Webhook stanzas.</pre>
         </div>
 
         <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
           <div class="flex items-center justify-between">
             <div>
-              <h2 class="text-base font-extrabold text-navy-900">Incoming Splunk Alert Webhook Audit Trail</h2>
-              <p class="text-xs text-slate-500">Every event-driven POST to /webhook/splunk (with dedup and async status).</p>
+              <h2 class="text-base font-extrabold text-navy-900" style="margin:0">Incoming Splunk Alert Webhook Audit Trail</h2>
+              <p class="text-xs text-slate-500" style="margin:2px 0 0">Every event-driven POST to /webhook/splunk (with dedup and async status).</p>
             </div>
             <button onclick="loadWebhooks()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Refresh</button>
           </div>
@@ -325,14 +501,14 @@
       const adv = latestById[s.id];
       const active = s.id === currentId;
       const dot = adv ? (adv.status === "approved" ? "bg-emerald-500" : "bg-sky-500") : "bg-slate-300";
-      const cls = active ? "border-navy-900 bg-navy-900/5 ring-1 ring-navy-900/20" : "border-slate-200 bg-white hover:bg-slate-50";
+      const cls = active ? "border-navy-900 bg-navy-900/5 ring-1" : "border-slate-200 bg-white hover:bg-slate-50";
       return `<button onclick="selectScenario('${s.id}')" class="text-left p-2.5 rounded-lg border transition-all ${cls}">
         <div class="flex items-center justify-between gap-1">
           <span class="text-[10px] font-bold uppercase ${active?'text-navy-900':'text-slate-500'}">${s.id} &bull; ${s.domain}</span>
           <span class="w-2 h-2 rounded-full ${dot}"></span>
         </div>
-        <p class="text-xs font-bold text-slate-800 truncate mt-0.5">${s.short}</p>
-        <p class="text-[10px] font-mono text-slate-400 truncate">${adv ? adv.severity + ' (' + (adv.evidence?.matched_events||0) + ' ev)' : s.mitre}</p>
+        <p class="text-xs font-bold text-slate-800 truncate mt-0.5" style="margin-bottom:0">${s.short}</p>
+        <p class="text-[10px] font-mono text-slate-400 truncate" style="margin:2px 0 0">${adv ? adv.severity + ' (' + (adv.evidence?.matched_events||0) + ' ev)' : s.mitre}</p>
       </button>`;
     }
 
@@ -430,9 +606,9 @@
             </div>
             ${d.status !== "active" ? `<button onclick="activateDynamic('${d.ttp_id}')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Approve &amp; Activate</button>` : `<button onclick="selectScenario('${d.ttp_id}');switchTab('soc')" class="px-3 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-bold">Open in SOC</button>`}
           </div>
-          <p class="text-[11px] text-slate-500">${d.spl_validation_note || ""}</p>
+          <p class="text-[11px] text-slate-500" style="margin:0">${d.spl_validation_note || ""}</p>
           <pre class="p-2.5 rounded bg-slate-900 text-amber-200 text-[11px] font-mono overflow-x-auto">${d.spl_query}</pre>
-          <p class="text-[11px] text-slate-600"><b>System Prompt:</b> ${d.system_prompt}</p>
+          <p class="text-[11px] text-slate-600" style="margin:0"><b>System Prompt:</b> ${d.system_prompt}</p>
         </div>`;
       }).join("");
     }
