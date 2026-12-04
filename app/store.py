@@ -75,6 +75,19 @@ class AdvisoryStore:
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS dynamic_agents (
+                    ttp_id TEXT PRIMARY KEY,
+                    agent_name TEXT NOT NULL,
+                    domain TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'draft',
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    spec_json TEXT NOT NULL
+                )
+                """
+            )
 
     def save_scan(self, scan: ScanResponse) -> None:
         now = utc_now_iso()
@@ -204,10 +217,67 @@ class AdvisoryStore:
             )
             return cur.rowcount > 0
 
+    def save_dynamic_agent(self, spec_dict: Dict[str, Any]) -> None:
+        now = utc_now_iso()
+        with self._conn() as conn:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO dynamic_agents
+                (ttp_id, agent_name, domain, status, created_at, updated_at, spec_json)
+                VALUES (?, ?, ?, ?, COALESCE((SELECT created_at FROM dynamic_agents WHERE ttp_id = ?), ?), ?, ?)
+                """,
+                (
+                    spec_dict["ttp_id"],
+                    spec_dict["agent_name"],
+                    spec_dict.get("domain", "Custom TTP"),
+                    spec_dict.get("status", "draft"),
+                    spec_dict["ttp_id"],
+                    now,
+                    now,
+                    json.dumps(spec_dict),
+                ),
+            )
+
+    def get_dynamic_agent(self, ttp_id: str) -> Optional[Dict[str, Any]]:
+        with self._conn() as conn:
+            row = conn.execute("SELECT spec_json, status FROM dynamic_agents WHERE ttp_id = ?", (ttp_id.upper(),)).fetchone()
+            if not row:
+                return None
+            d = json.loads(row["spec_json"])
+            d["status"] = row["status"]
+            return d
+
+    def list_dynamic_agents(self, status: Optional[str] = None) -> List[Dict[str, Any]]:
+        with self._conn() as conn:
+            if status:
+                rows = conn.execute("SELECT spec_json, status FROM dynamic_agents WHERE status = ? ORDER BY updated_at DESC", (status,)).fetchall()
+            else:
+                rows = conn.execute("SELECT spec_json, status FROM dynamic_agents ORDER BY updated_at DESC").fetchall()
+            out = []
+            for r in rows:
+                d = json.loads(r["spec_json"])
+                d["status"] = r["status"]
+                out.append(d)
+            return out
+
+    def update_dynamic_agent_status(self, ttp_id: str, status: str) -> bool:
+        with self._conn() as conn:
+            row = conn.execute("SELECT spec_json FROM dynamic_agents WHERE ttp_id = ?", (ttp_id.upper(),)).fetchone()
+            if not row:
+                return False
+            d = json.loads(row["spec_json"])
+            d["status"] = status
+            conn.execute(
+                "UPDATE dynamic_agents SET status = ?, updated_at = ?, spec_json = ? WHERE ttp_id = ?",
+                (status, utc_now_iso(), json.dumps(d), ttp_id.upper()),
+            )
+            return True
+
     def counts(self) -> Dict[str, int]:
         with self._conn() as conn:
             scans = conn.execute("SELECT COUNT(*) FROM scans").fetchone()[0]
             advisories = conn.execute("SELECT COUNT(*) FROM advisories").fetchone()[0]
             open_adv = conn.execute("SELECT COUNT(*) FROM advisories WHERE status = 'open'").fetchone()[0]
             webhooks = conn.execute("SELECT COUNT(*) FROM webhook_events").fetchone()[0]
-            return {"scans": scans, "advisories": advisories, "open_advisories": open_adv, "webhooks": webhooks}
+            dyn = conn.execute("SELECT COUNT(*) FROM dynamic_agents WHERE status = 'active'").fetchone()[0]
+            return {"scans": scans, "advisories": advisories, "open_advisories": open_adv, "webhooks": webhooks, "dynamic_agents_active": dyn}
