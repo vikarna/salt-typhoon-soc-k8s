@@ -79,8 +79,11 @@ class AgentFactory:
         "- index=firewall: sourcetype=cisco:firepower:syslog, cisco:asa (fields: host, src_ip, dest_ip, user)\n"
         "- index=dns: sourcetype=stream:dns (fields: src_ip, dest_ip, query, qtype)\n"
         "- index=threat_activity: sourcetype=threat_intel:misp (fields: threat_collection, threat_key, src, dest, threat_match_value)\n"
-        "Available CSV lookups: network_devices.csv (ip,hostname,device_role,site), "
-        "approved_infra.csv (ip,hostname,role), ip_intel.csv (ip,threat_key,description), domain_intel.csv (domain,threat_key,description)."
+        "Available CSV lookups (IMPORTANT: in Splunk lookup syntax, put the CSV column name FIRST, then AS <event_field>):\n"
+        "- lookup network_devices.csv ip AS src_ip OUTPUT device_role\n"
+        "- lookup approved_infra.csv ip AS src_ip OUTPUT role\n"
+        "- lookup ip_intel.csv ip AS dest_ip OUTPUT description\n"
+        "- lookup domain_intel.csv domain AS query OUTPUT description"
     )
 
     def __init__(self, llm_client: Any, splunk_client: Optional[Any] = None):

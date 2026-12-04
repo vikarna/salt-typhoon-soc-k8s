@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI-NetSecOps — 17-Agent Live SOC (Salt Typhoon + RJIL PoC v2.0)</title>
+  <title>AI-NetSecOps — Live SOC, Agent Factory &amp; Splunk Webhook Sync</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,6 +30,7 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- HEADER -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <div class="flex items-center gap-3.5">
@@ -43,157 +44,246 @@
         </div>
         <div>
           <div class="flex items-center gap-2.5 flex-wrap">
-            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-navy-900 leading-none">AI-NetSecOps v2.2</h1>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-navy-900 leading-none">AI-NetSecOps v2.4</h1>
             <span class="hidden sm:inline-block h-4 w-px bg-slate-300"></span>
-            <span class="text-xs sm:text-sm font-semibold text-slate-600">7 Salt Typhoon TTPs + 9 RJIL Customer UCs + Aegis Talos/MISP</span>
+            <span class="text-xs sm:text-sm font-semibold text-slate-600">Event-Driven SOC + On-the-Fly Agent Factory</span>
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>17 LIVE K8S AGENTS
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>LIVE K8S + SPLUNK MCP
             </span>
           </div>
-          <p class="text-xs text-slate-500 mt-0.5">Portable EKS &amp; On-Prem K8s Microservices &nbsp;|&nbsp; Live Splunk MCP + Variable LLM API</p>
+          <p class="text-xs text-slate-500 mt-0.5">7 Salt Typhoon TTPs &bull; 9 RJIL Customer UCs &bull; Aegis Talos/MISP &bull; Dynamic Agent Factory</p>
         </div>
       </div>
 
+      <!-- TOP VIEW TABS + PHASE TOGGLE -->
       <div class="flex flex-wrap items-center gap-2.5">
-        <a href="/docs" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700">Swagger / API &rarr;</a>
         <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200">
-          <button id="btnPhase1" onclick="setPhase(1)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 text-white shadow-sm">Phase 1: Advisory Only</button>
-          <button id="btnPhase2" onclick="setPhase(2)" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">Phase 2: Governed Approval</button>
+          <button id="tabBtnSoc" onclick="switchTab('soc')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 text-white shadow-sm">Live SOC</button>
+          <button id="tabBtnFactory" onclick="switchTab('factory')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">Agent Factory</button>
+          <button id="tabBtnSync" onclick="switchTab('sync')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">Webhooks &amp; Sync</button>
         </div>
+        <a href="/docs" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700">Swagger &rarr;</a>
       </div>
     </div>
   </header>
 
   <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 space-y-4">
-    <!-- KPI BAR -->
+
+    <!-- SHARED KPI BAR -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
       <div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm">
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Live Scan Latency</p>
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Active Agents</p>
         <div class="flex items-baseline gap-2 mt-1">
-          <span id="kpiLatency" class="text-2xl font-extrabold text-navy-900">--</span>
-          <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Live MCP + LLM</span>
-        </div>
-        <p class="text-xs text-slate-500 mt-1">Parallel fan-out across K8s pods</p>
-      </div>
-      <div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm">
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Use Cases Caught</p>
-        <div class="flex items-baseline gap-2 mt-1">
-          <span id="kpiDetectedCount" class="text-2xl font-extrabold text-navy-900">0 / 17 Caught</span>
-          <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">Runbook v2</span>
-        </div>
-        <p class="text-xs text-slate-500 mt-1">6 live Splunk indexes + 4 lookups</p>
-      </div>
-      <div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm">
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">SQLite Audit Trail</p>
-        <div class="flex items-baseline gap-2 mt-1">
-          <span id="kpiAuditCount" class="text-2xl font-extrabold text-navy-900">0 Advisories</span>
-          <span id="kpiScanCount" class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">0 scans</span>
+          <span id="kpiAgentsLoaded" class="text-2xl font-extrabold text-navy-900">17</span>
+          <span id="kpiDynamicBadge" class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">0 dynamic</span>
         </div>
         <p id="kpiModelInfo" class="text-xs text-slate-500 mt-1">Loading LLM info...</p>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm">
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Operational Risk</p>
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Advisories Caught</p>
         <div class="flex items-baseline gap-2 mt-1">
-          <span id="kpiRiskValue" class="text-2xl font-extrabold text-teal-700">Zero Prod Impact</span>
+          <span id="kpiDetectedCount" class="text-2xl font-extrabold text-navy-900">0 Caught</span>
+          <span id="kpiAuditCount" class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">0 stored</span>
         </div>
-        <p id="kpiRiskSubtext" class="text-xs text-slate-500 mt-1">Read-Only Splunk MCP &amp; Dry-Run Advisories</p>
+        <p class="text-xs text-slate-500 mt-1">Persisted in SQLite audit trail</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Splunk Webhooks</p>
+        <div class="flex items-baseline gap-2 mt-1">
+          <span id="kpiWebhooksCount" class="text-2xl font-extrabold text-navy-900">0 Events</span>
+          <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Event-Driven</span>
+        </div>
+        <p class="text-xs text-slate-500 mt-1">Async 202 + deduplication</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Governance Phase</p>
+        <div class="flex items-center justify-between gap-2 mt-1">
+          <span id="kpiRiskValue" class="text-xl font-extrabold text-teal-700">Phase 1 Read-Only</span>
+          <button onclick="togglePhase()" class="px-2 py-1 rounded border border-slate-200 text-[11px] font-semibold text-slate-600 hover:bg-slate-50">Switch Phase</button>
+        </div>
+        <p id="kpiRiskSubtext" class="text-xs text-slate-500 mt-1">Zero automated device write-backs</p>
       </div>
     </section>
 
-    <!-- ACTION BAR -->
-    <section class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="btnRunCurrent" onclick="runLiveScenario(currentId, true)" class="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-sm">Simulate + Live Scan Selected</button>
-        <button id="btnScanCurrent" onclick="runLiveScenario(currentId, false)" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">Re-Query Selected</button>
-        <button id="btnScanAll" onclick="runLiveScanAll(false)" class="px-3.5 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold shadow-sm">Scan All 17 Live (Splunk)</button>
-        <button id="btnSimAll" onclick="runLiveScanAll(true)" class="px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold shadow-sm">Simulate All 17 + Live Scan</button>
-      </div>
-      <span id="liveBanner" class="text-xs font-semibold text-slate-600">Select any of the 17 agents below to inspect live Splunk MCP traces &amp; recommendations.</span>
-    </section>
-
-    <!-- TWO-COLUMN STAGE -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-      <!-- LEFT: 17-AGENT MATRIX -->
-      <div class="lg:col-span-5 space-y-3">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-navy-900 mb-2.5">Salt Typhoon TTPs (CISA AA25-239A) — 7 Agents</h2>
-          <div id="gridST" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+    <!-- =================================================================== -->
+    <!-- TAB 1: LIVE SOC DASHBOARD                                           -->
+    <!-- =================================================================== -->
+    <div id="viewSoc" class="space-y-4">
+      <section class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnRunCurrent" onclick="runLiveScenario(currentId, true)" class="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-sm">Simulate + Live Scan Selected</button>
+          <button id="btnScanCurrent" onclick="runLiveScenario(currentId, false)" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">Re-Query Selected</button>
+          <button id="btnScanAll" onclick="runLiveScanAll(false)" class="px-3.5 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold shadow-sm">Scan All Live (Splunk)</button>
+          <button id="btnSimAll" onclick="runLiveScanAll(true)" class="px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold shadow-sm">Simulate All 17 + Live Scan</button>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-teal-800 mb-2.5">RJIL Shortlisted Customer Use Cases &amp; Aegis Talos — 10 Agents</h2>
-          <div id="gridUC" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-        </div>
-      </div>
+        <span id="liveBanner" class="text-xs font-semibold text-slate-600">Select any built-in or dynamically created agent below.</span>
+      </section>
 
-      <!-- RIGHT: LIVE EXECUTIVE BRIEFING & EVIDENCE -->
-      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span id="briefingTtpBadge" class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-navy-900 text-white">ST-TTP-1</span>
-            <span id="briefingDomain" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Salt Typhoon</span>
-            <span id="briefingMitre" class="text-xs font-mono font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">MITRE T1040</span>
-            <span id="briefingSeverity" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">PENDING</span>
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-5 space-y-3">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-navy-900 mb-2.5">Salt Typhoon TTPs (CISA AA25-239A) — 7 Agents</h2>
+            <div id="gridST" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
           </div>
-          <span id="briefingAgentBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200">CLI Intent Agent</span>
-        </div>
-
-        <div class="p-5 space-y-3.5">
-          <div>
-            <h2 id="briefingTitle" class="text-lg font-extrabold text-navy-900">On-Box Packet Capture &amp; SPAN Eavesdropping</h2>
-            <p id="briefingMeta" class="text-[11px] font-mono text-slate-500 mt-1">--</p>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-teal-800 mb-2.5">RJIL Shortlisted Customer Use Cases &amp; Aegis Talos — 10 Agents</h2>
+            <div id="gridUC" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
           </div>
-
-          <div class="pl-3.5 border-l-4 border-red-500 bg-red-50/40 rounded-r-lg py-2 pr-3">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-red-700">What Happened (Live AI Analysis)</p>
-            <p id="briefingAttacker" class="text-xs sm:text-[13px] text-slate-700 mt-1 leading-relaxed">--</p>
-          </div>
-
-          <div class="pl-3.5 border-l-4 border-amber-500 bg-amber-50/40 rounded-r-lg py-2 pr-3">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Business &amp; Network Impact</p>
-            <p id="briefingImpact" class="text-xs sm:text-[13px] text-slate-700 mt-1 leading-relaxed">--</p>
-          </div>
-
-          <div class="pl-3.5 border-l-4 border-sky-600 bg-sky-50/50 rounded-r-lg py-2 pr-3">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-sky-800">How AI-NetSecOps Correlated It (Live Splunk MCP)</p>
-            <p id="briefingDetection" class="text-xs sm:text-[13px] text-slate-700 mt-1 leading-relaxed">--</p>
-          </div>
-
-          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-700">Recommended Containment</p>
-              <span id="phaseBadge" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800 border border-sky-200">Phase 1: Advisory Only</span>
+          <div id="dynCardWrap" class="hidden bg-white rounded-2xl border border-indigo-200 shadow-sm p-4">
+            <div class="flex items-center justify-between mb-2.5">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-800">Dynamic Factory Agents (Synthesized On-the-Fly)</h2>
+              <button onclick="switchTab('factory')" class="text-[11px] font-semibold text-indigo-600 hover:underline">+ Create New</button>
             </div>
-            <p id="briefingContainment" class="text-xs sm:text-[13px] text-slate-700 leading-relaxed">--</p>
-            <div id="phase2Controls" class="hidden pt-1">
-              <button id="btnApproveContain" onclick="approveContainment()" class="w-full px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">Approve &amp; Log Containment (Human-in-the-Loop)</button>
-              <div id="containedConfirmation" class="hidden rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 flex items-center justify-between text-xs text-emerald-800">
-                <span class="font-bold">APPROVED &amp; LOGGED IN SQLITE</span>
-                <span id="containedTimestamp" class="font-mono text-[11px]"></span>
+            <div id="gridDYN" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="briefingTtpBadge" class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-navy-900 text-white">ST-TTP-1</span>
+              <span id="briefingDomain" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Salt Typhoon</span>
+              <span id="briefingMitre" class="text-xs font-mono font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">MITRE T1040</span>
+              <span id="briefingSeverity" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">PENDING</span>
+            </div>
+            <span id="briefingAgentBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200">CLI Intent Agent</span>
+          </div>
+
+          <div class="p-5 space-y-3.5">
+            <div>
+              <h2 id="briefingTitle" class="text-lg font-extrabold text-navy-900">On-Box Packet Capture &amp; SPAN Eavesdropping</h2>
+              <p id="briefingMeta" class="text-[11px] font-mono text-slate-500 mt-1">--</p>
+            </div>
+            <div class="pl-3.5 border-l-4 border-red-500 bg-red-50/40 rounded-r-lg py-2 pr-3">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-red-700">What Happened (Live AI Analysis)</p>
+              <p id="briefingAttacker" class="text-xs sm:text-[13px] text-slate-700 mt-1 leading-relaxed">--</p>
+            </div>
+            <div class="pl-3.5 border-l-4 border-amber-500 bg-amber-50/40 rounded-r-lg py-2 pr-3">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Business &amp; Network Impact</p>
+              <p id="briefingImpact" class="text-xs sm:text-[13px] text-slate-700 mt-1 leading-relaxed">--</p>
+            </div>
+            <div class="pl-3.5 border-l-4 border-sky-600 bg-sky-50/50 rounded-r-lg py-2 pr-3">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-sky-800">How AI-NetSecOps Correlated It (Live Splunk MCP)</p>
+              <p id="briefingDetection" class="text-xs sm:text-[13px] text-slate-700 mt-1 leading-relaxed">--</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-700">Recommended Containment</p>
+                <span id="phaseBadge" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800 border border-sky-200">Phase 1: Advisory Only</span>
+              </div>
+              <p id="briefingContainment" class="text-xs sm:text-[13px] text-slate-700 leading-relaxed">--</p>
+              <div id="phase2Controls" class="hidden pt-1">
+                <button id="btnApproveContain" onclick="approveContainment()" class="w-full px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">Approve &amp; Log Containment (Human-in-the-Loop)</button>
+                <div id="containedConfirmation" class="hidden rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 flex items-center justify-between text-xs text-emerald-800">
+                  <span class="font-bold">APPROVED &amp; LOGGED IN SQLITE</span>
+                  <span id="containedTimestamp" class="font-mono text-[11px]"></span>
+                </div>
+              </div>
+            </div>
+            <div class="space-y-2.5 pt-2 border-t border-slate-200">
+              <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-900">
+                <div class="px-3 py-1.5 bg-slate-800 text-[11px] font-semibold text-amber-300">Executed Splunk SPL Query (via Official MCP)</div>
+                <pre id="codeSpl" class="p-3 text-[11.5px] font-mono text-slate-100 overflow-x-auto leading-relaxed"></pre>
+              </div>
+              <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-900">
+                <div class="px-3 py-1.5 bg-slate-800 text-[11px] font-semibold text-sky-300">Live Matched Splunk Events &amp; Correlated Traces</div>
+                <pre id="codeTraces" class="p-3 text-[11.5px] font-mono text-slate-100 overflow-x-auto max-h-48 leading-relaxed"></pre>
+              </div>
+              <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-900">
+                <div class="px-3 py-1.5 bg-slate-800 text-[11px] font-semibold text-emerald-300">Live AI Phase 2 CLI / API Recommendations</div>
+                <pre id="codePayload" class="p-3 text-[11.5px] font-mono text-slate-100 overflow-x-auto leading-relaxed"></pre>
               </div>
             </div>
           </div>
+        </div>
+      </section>
+    </div>
 
-          <div class="space-y-2.5 pt-2 border-t border-slate-200">
-            <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-900">
-              <div class="px-3 py-1.5 bg-slate-800 text-[11px] font-semibold text-amber-300">Executed Splunk SPL Query (via Official MCP)</div>
-              <pre id="codeSpl" class="p-3 text-[11.5px] font-mono text-slate-100 overflow-x-auto leading-relaxed"></pre>
+    <!-- =================================================================== -->
+    <!-- TAB 2: ON-THE-FLY AGENT FACTORY (NEW TTP / CISCO TALOS ADVISORY)    -->
+    <!-- =================================================================== -->
+    <div id="viewFactory" class="hidden space-y-4">
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Left: Advisory Input Form -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3.5">
+          <div>
+            <h2 class="text-base font-extrabold text-navy-900">Synthesize New Agent On-the-Fly</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Paste a Cisco Talos advisory, CISA alert, or new customer TTP. The factory generates a strictly read-only SPL query, dry-runs it against live Splunk MCP, and saves a draft for human approval.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Agent ID</label>
+              <input id="facId" type="text" value="DYN-TALOS-01" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono" />
             </div>
-            <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-900">
-              <div class="px-3 py-1.5 bg-slate-800 text-[11px] font-semibold text-sky-300">Live Matched Splunk Events &amp; Correlated Traces</div>
-              <pre id="codeTraces" class="p-3 text-[11.5px] font-mono text-slate-100 overflow-x-auto max-h-48 leading-relaxed"></pre>
-            </div>
-            <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-900">
-              <div class="px-3 py-1.5 bg-slate-800 text-[11px] font-semibold text-emerald-300">Live AI Phase 2 CLI / API Recommendations</div>
-              <pre id="codePayload" class="p-3 text-[11.5px] font-mono text-slate-100 overflow-x-auto leading-relaxed"></pre>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Domain / Source</label>
+              <input id="facDomain" type="text" value="Cisco Talos Advisory" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
             </div>
           </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-[11px] font-bold uppercase text-slate-600">Threat Advisory / New TTP Description</label>
+              <button onclick="fillSampleTalos()" class="text-[11px] font-semibold text-indigo-600 hover:underline">Load Sample Talos BGP Advisory</button>
+            </div>
+            <textarea id="facText" rows="6" placeholder="Paste Cisco Talos threat advisory, CVE, or TTP behavior..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs leading-relaxed"></textarea>
+          </div>
+          <button id="btnSynthesize" onclick="runSynthesize()" class="w-full px-4 py-2.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold shadow-sm">
+            Synthesize Agent + Validate SPL via Live Splunk MCP
+          </button>
+          <p id="facStatus" class="text-xs font-semibold text-slate-600"></p>
         </div>
-      </div>
-    </section>
+
+        <!-- Right: Synthesized Dynamic Agents List (Draft & Active) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-extrabold text-navy-900">Dynamic Agents Registry (SQLite)</h2>
+              <p class="text-xs text-slate-500">Review synthesized SPL + live MCP syntax validation before clicking Approve &amp; Activate.</p>
+            </div>
+            <button onclick="loadDynamicAgents()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Refresh</button>
+          </div>
+          <div id="dynAgentList" class="space-y-3"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: SPLUNK ALERT WEBHOOK AUDIT & APPROACH 1 AUTO-SYNC            -->
+    <!-- =================================================================== -->
+    <div id="viewSync" class="hidden space-y-4">
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-navy-900">Approach 1: Splunk REST API Alert Sync</h2>
+              <p class="text-xs text-slate-500">Auto-upserts all 17 built-in + active dynamic Splunk Alert Webhooks without manual Splunk Web clicks.</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="runAlertSync(true)" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">Preview Sync (Dry-Run)</button>
+              <button onclick="runAlertSync(false)" class="px-3 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold">Push Live to Splunk</button>
+            </div>
+          </div>
+          <p id="syncStatus" class="text-xs font-semibold text-slate-600"></p>
+          <pre id="syncOutput" class="p-3 rounded-lg bg-slate-900 text-slate-100 text-[11.5px] font-mono max-h-96 overflow-auto">Click "Preview Sync (Dry-Run)" to inspect all Splunk Alert Webhook stanzas.</pre>
+        </div>
+
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-extrabold text-navy-900">Incoming Splunk Alert Webhook Audit Trail</h2>
+              <p class="text-xs text-slate-500">Every event-driven POST to /webhook/splunk (with dedup and async status).</p>
+            </div>
+            <button onclick="loadWebhooks()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Refresh</button>
+          </div>
+          <div id="webhookList" class="space-y-2 max-h-96 overflow-y-auto"></div>
+        </div>
+      </section>
+    </div>
+
   </main>
 
   <script>
-    const SCENARIOS = [
+    const BUILTIN_SCENARIOS = [
       { id:"ST-TTP-1", group:"ST", domain:"Salt Typhoon", short:"PCAP & SPAN", title:"On-Box Packet Capture & SPAN Eavesdropping", mitre:"T1040, T1557", agent:"CLI Intent Agent" },
       { id:"ST-TTP-2", group:"ST", domain:"Salt Typhoon", short:"Guest Shell", title:"Cisco Guest Shell Container Abuse", mitre:"T1610, T1059.004", agent:"Defense Evasion Agent" },
       { id:"ST-TTP-3", group:"ST", domain:"Salt Typhoon", short:"GRE & ACL Drift", title:"Unauthorized GRE Tunneling & ACL Drift", mitre:"T1572, T1562.004", agent:"Config Diff & Network Agent" },
@@ -207,15 +297,29 @@
       { id:"UC-12", group:"UC", domain:"ACI / NX-OS", short:"Unauth APIC API", title:"Unauthorized APIC REST API Modification", mitre:"T1078", agent:"ACI Unauthorized APIC API Agent" },
       { id:"UC-13", group:"UC", domain:"ACI / NX-OS", short:"NX-OS GuestShell", title:"Guest Shell / Bash-Shell Misuse on NX-OS", mitre:"T1609", agent:"NX-OS Guest Shell Misuse Agent" },
       { id:"UC-18", group:"UC", domain:"FTD / FMC", short:"FTD C2 + Talos", title:"FTD / DNS Command-and-Control (C2) Indicators", mitre:"T1071", agent:"FTD / FMC & Threat Intel C2 Agent" },
-      { id:"UC-19", group:"UC", domain:"FTD / FMC", short:"VPN Cred Abuse", title:"VPN Brute-Force Followed by Compromise", mitre:"T1110, T1078", agent:"FTD / FMC VPN Credential Abuse Agent" },
+      { id:"UC-19", group:"UC", domain:"FTD / FMC", short:"VPN Auth Anomaly", title:"VPN Authentication Anomaly (Fail -> Success)", mitre:"T1110, T1078", agent:"FTD / FMC VPN Auth Agent" },
       { id:"UC-20", group:"UC", domain:"FTD / FMC", short:"FW Exhaustion", title:"Firewall Connection Limit & CPU Exhaustion", mitre:"T1499.002", agent:"FTD / FMC Firewall Resilience Agent" },
-      { id:"UC-26", group:"UC", domain:"Identity / ISE", short:"Password Spray", title:"Multi-Account Password Spraying Across ISE/Routers", mitre:"T1110.003", agent:"Identity & Access Password Spraying Agent" },
-      { id:"AEGIS", group:"UC", domain:"Aegis Talos/MISP", short:"Talos -> MISP", title:"Cisco Talos -> Jio MISP Threat Feed Pattern Detection", mitre:"T1071, T1583", agent:"Aegis Threat Intel Agent" }
+      { id:"UC-26", group:"UC", domain:"Identity / ISE", short:"Multi-Acct Auth", title:"Multi-Account Auth Anomaly Across ISE/Routers", mitre:"T1110.003", agent:"Identity & Access Auth Agent" },
+      { id:"AEGIS", group:"UC", domain:"Aegis Talos/MISP", short:"Talos -> MISP", title:"Cisco Talos -> Jio MISP Threat Feed Detection", mitre:"T1071, T1583", agent:"Aegis Threat Intel Agent" }
     ];
 
+    let dynamicScenarios = [];
     let currentId = "ST-TTP-1";
     let currentPhase = 1;
     const latestById = {};
+
+    function switchTab(tab) {
+      ["soc","factory","sync"].forEach(t => {
+        document.getElementById("view" + t[0].toUpperCase() + t.slice(1)).classList.toggle("hidden", t !== tab);
+        document.getElementById("tabBtn" + t[0].toUpperCase() + t.slice(1)).className =
+          t === tab ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 text-white shadow-sm"
+                    : "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900";
+      });
+      if (tab === "factory") loadDynamicAgents();
+      if (tab === "sync") loadWebhooks();
+    }
+
+    function allScenarios() { return [...BUILTIN_SCENARIOS, ...dynamicScenarios]; }
 
     function cardHtml(s) {
       const adv = latestById[s.id];
@@ -233,12 +337,17 @@
     }
 
     function renderAll() {
-      document.getElementById("gridST").innerHTML = SCENARIOS.filter(s => s.group === "ST").map(cardHtml).join("");
-      document.getElementById("gridUC").innerHTML = SCENARIOS.filter(s => s.group === "UC").map(cardHtml).join("");
-      document.getElementById("kpiDetectedCount").textContent = `${Object.keys(latestById).length} / 17 Caught`;
+      document.getElementById("gridST").innerHTML = BUILTIN_SCENARIOS.filter(s => s.group === "ST").map(cardHtml).join("");
+      document.getElementById("gridUC").innerHTML = BUILTIN_SCENARIOS.filter(s => s.group === "UC").map(cardHtml).join("");
+      const dynWrap = document.getElementById("dynCardWrap");
+      if (dynamicScenarios.length) {
+        dynWrap.classList.remove("hidden");
+        document.getElementById("gridDYN").innerHTML = dynamicScenarios.map(cardHtml).join("");
+      } else { dynWrap.classList.add("hidden"); }
 
-      const s = SCENARIOS.find(x => x.id === currentId);
-      const adv = latestById[currentId];
+      document.getElementById("kpiDetectedCount").textContent = `${Object.keys(latestById).length} Caught`;
+      const s = allScenarios().find(x => x.id === currentId) || BUILTIN_SCENARIOS[0];
+      const adv = latestById[s.id];
       document.getElementById("briefingTtpBadge").textContent = s.id;
       document.getElementById("briefingDomain").textContent = s.domain;
       document.getElementById("briefingMitre").textContent = `MITRE ${s.mitre}`;
@@ -249,103 +358,151 @@
       document.getElementById("briefingSeverity").textContent = sev;
       document.getElementById("briefingSeverity").className = sev === "CRITICAL"
         ? "px-2 py-0.5 rounded-md text-[11px] font-bold bg-red-100 text-red-700 border border-red-200"
-        : sev === "HIGH"
-          ? "px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200"
-          : "px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200";
+        : sev === "HIGH" ? "px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200"
+        : "px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200";
 
       if (!adv) {
-        document.getElementById("briefingMeta").textContent = `No advisory yet for ${s.id}. Click "Simulate + Live Scan Selected" or "Simulate All 17 + Live Scan".`;
+        document.getElementById("briefingMeta").textContent = `No advisory yet for ${s.id}. Click "Re-Query Selected" or trigger a Splunk webhook.`;
         document.getElementById("briefingAttacker").textContent = "Waiting for live Splunk detection...";
         document.getElementById("briefingImpact").textContent = "Waiting for AI impact analysis...";
         document.getElementById("briefingDetection").textContent = "Agent queries live Splunk via Official MCP.";
         document.getElementById("briefingContainment").textContent = "Recommendations will appear here once detected.";
-        document.getElementById("codeSpl").textContent = "-- Run scan to view executed SPL query --";
+        document.getElementById("codeSpl").textContent = s.spl_query || "-- Run scan to view executed SPL query --";
         document.getElementById("codeTraces").textContent = "-- Run scan to view live matched Splunk events --";
         document.getElementById("codePayload").textContent = "-- Run scan to view AI Phase 2 recommendations --";
       } else {
         const ev = adv.evidence || {};
         document.getElementById("briefingMeta").textContent =
-          `ID: ${adv.advisory_id} | ${adv.detected_at} | Conf: ${(adv.confidence*100).toFixed(0)}% | Devices: ${(adv.affected_devices||[]).join(", ")} | Users: ${(adv.invoking_users||[]).join(", ")} | LLM: ${adv.llm_model} (${adv.llm_latency_ms}ms)`;
+          `ID: ${adv.advisory_id} | Source: ${ev.trigger_source||'scan'} | ${adv.detected_at} | Conf: ${(adv.confidence*100).toFixed(0)}% | Devices: ${(adv.affected_devices||[]).join(", ")} | LLM: ${adv.llm_model} (${adv.llm_latency_ms}ms)`;
         document.getElementById("briefingAttacker").textContent = adv.attacker_activity || adv.summary;
         document.getElementById("briefingImpact").textContent = adv.business_impact || adv.summary;
-        document.getElementById("briefingDetection").textContent = adv.detection_narrative || `Matched ${ev.matched_events||0} Splunk events in ${ev.query_duration_ms||0}ms.`;
+        document.getElementById("briefingDetection").textContent = adv.detection_narrative || `Matched ${ev.matched_events||0} Splunk events.`;
         document.getElementById("briefingContainment").textContent = adv.containment_summary || "Review Phase 2 commands below.";
         document.getElementById("codeSpl").textContent = [ev.spl_query||"", ...(ev.enrichment_queries||[]).map(q => "# Enrichment:\n" + q)].filter(Boolean).join("\n\n");
-        document.getElementById("codeTraces").textContent = JSON.stringify({ matched_events: ev.matched_events, sample_events: ev.sample_events, enrichment_data: ev.enrichment_data }, null, 2);
+        document.getElementById("codeTraces").textContent = JSON.stringify({ trigger_source: ev.trigger_source, splunk_sid: ev.splunk_sid, matched_events: ev.matched_events, sample_events: ev.sample_events, enrichment_data: ev.enrichment_data }, null, 2);
         document.getElementById("codePayload").textContent = (adv.recommended_phase2_actions||[]).map(a => `# [${a.action_type}] Target: ${a.target_device} (human_approval=${a.requires_human_approval})\n` + (a.payload_or_cli||[]).join("\n")).join("\n\n");
       }
 
-      const p2 = document.getElementById("phase2Controls");
-      const btnApp = document.getElementById("btnApproveContain");
-      const confBox = document.getElementById("containedConfirmation");
+      const p2 = document.getElementById("phase2Controls"), btnApp = document.getElementById("btnApproveContain"), confBox = document.getElementById("containedConfirmation");
       if (currentPhase === 1) {
-        document.getElementById("phaseBadge").textContent = "Phase 1: Advisory Only (No Automated Write-Back)";
-        p2.classList.add("hidden");
+        document.getElementById("phaseBadge").textContent = "Phase 1: Advisory Only"; p2.classList.add("hidden");
       } else {
-        document.getElementById("phaseBadge").textContent = "Phase 2: Governed Approval";
-        p2.classList.remove("hidden");
+        document.getElementById("phaseBadge").textContent = "Phase 2: Governed Approval"; p2.classList.remove("hidden");
         if (adv && adv.status === "approved") {
-          btnApp.classList.add("hidden"); confBox.classList.remove("hidden");
-          document.getElementById("containedTimestamp").textContent = adv.advisory_id;
-        } else {
-          btnApp.classList.remove("hidden"); btnApp.disabled = !adv; confBox.classList.add("hidden");
-        }
+          btnApp.classList.add("hidden"); confBox.classList.remove("hidden"); document.getElementById("containedTimestamp").textContent = adv.advisory_id;
+        } else { btnApp.classList.remove("hidden"); btnApp.disabled = !adv; confBox.classList.add("hidden"); }
       }
     }
 
-    function setBusy(flag, msg) {
-      ["btnRunCurrent","btnScanCurrent","btnScanAll","btnSimAll"].forEach(id => document.getElementById(id).disabled = flag);
-      if (msg) document.getElementById("liveBanner").textContent = msg;
-    }
-
     async function loadState() {
-      const [hRes, aRes] = await Promise.all([fetch("/health"), fetch("/advisories?limit=100")]);
-      const h = await hRes.json(), advs = await aRes.json();
-      document.getElementById("kpiAuditCount").textContent = `${h.db_counts.advisories} Advisories`;
-      document.getElementById("kpiScanCount").textContent = `${h.db_counts.scans} scans`;
+      const [hRes, aRes, dRes] = await Promise.all([fetch("/health"), fetch("/advisories?limit=100"), fetch("/agents/dynamic")]);
+      const h = await hRes.json(), advs = await aRes.json(), dyns = await dRes.json();
+      document.getElementById("kpiAgentsLoaded").textContent = h.agents_loaded;
+      document.getElementById("kpiDynamicBadge").textContent = `${h.db_counts.dynamic_agents_active || 0} dynamic`;
+      document.getElementById("kpiAuditCount").textContent = `${h.db_counts.advisories} stored`;
+      document.getElementById("kpiWebhooksCount").textContent = `${h.db_counts.webhooks || 0} Events`;
       document.getElementById("kpiModelInfo").textContent = `${h.llm_provider.toUpperCase()} • ${h.llm_model}`;
       for (const a of advs) if (!latestById[a.ttp_id]) latestById[a.ttp_id] = a;
+      dynamicScenarios = dyns.filter(d => d.status === "active").map(d => ({
+        id: d.ttp_id, group: "DYN", domain: d.domain || "Dynamic", short: d.agent_name.slice(0, 22),
+        title: d.agent_name, mitre: (d.mitre_techniques||[]).join(", "), agent: d.agent_name, spl_query: d.spl_query
+      }));
       renderAll();
     }
 
-    async function runLiveScenario(id, simFirst) {
-      setBusy(true, simFirst ? `Emitting live Splunk logs & scanning ${id}...` : `Querying live Splunk MCP & LLM for ${id}...`);
+    async function loadDynamicAgents() {
+      const r = await fetch("/agents/dynamic"); const list = await r.json();
+      const el = document.getElementById("dynAgentList");
+      if (!list.length) { el.innerHTML = `<p class="text-xs text-slate-500">No dynamic agents synthesized yet. Use the form on the left to create one from a Cisco Talos advisory or new TTP.</p>`; return; }
+      el.innerHTML = list.map(d => {
+        const valBadge = d.spl_validated
+          ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">MCP SPL VALIDATED</span>`
+          : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">MCP VALIDATION WARNING</span>`;
+        const stBadge = d.status === "active"
+          ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800">ACTIVE</span>`
+          : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700">DRAFT</span>`;
+        return `<div class="rounded-xl border border-slate-200 p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded bg-navy-900 text-white text-[11px] font-bold">${d.ttp_id}</span>
+              <span class="text-xs font-bold text-slate-800">${d.agent_name}</span>
+              ${stBadge} ${valBadge}
+            </div>
+            ${d.status !== "active" ? `<button onclick="activateDynamic('${d.ttp_id}')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Approve &amp; Activate</button>` : `<button onclick="selectScenario('${d.ttp_id}');switchTab('soc')" class="px-3 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-bold">Open in SOC</button>`}
+          </div>
+          <p class="text-[11px] text-slate-500">${d.spl_validation_note || ""}</p>
+          <pre class="p-2.5 rounded bg-slate-900 text-amber-200 text-[11px] font-mono overflow-x-auto">${d.spl_query}</pre>
+          <p class="text-[11px] text-slate-600"><b>System Prompt:</b> ${d.system_prompt}</p>
+        </div>`;
+      }).join("");
+    }
+
+    function fillSampleTalos() {
+      document.getElementById("facId").value = "DYN-TALOS-BGP";
+      document.getElementById("facDomain").value = "Cisco Talos Advisory";
+      document.getElementById("facText").value = "Cisco Talos Threat Advisory TALOS-2026-0912: Threat actors targeting carrier IOS-XR routers modify BGP route-policy or neighbor statements via CLI/NETCONF (keywords: router bgp, route-policy, clear ip bgp) from unapproved non-NMS management sources to redirect transit prefixes.";
+    }
+
+    async function runSynthesize() {
+      const btn = document.getElementById("btnSynthesize"), st = document.getElementById("facStatus");
+      const ttp_id = document.getElementById("facId").value.trim(), domain = document.getElementById("facDomain").value.trim(), advisory_text = document.getElementById("facText").value.trim();
+      if (!ttp_id || !advisory_text) { st.textContent = "Please provide an Agent ID and advisory text."; return; }
+      btn.disabled = true; st.textContent = "Synthesizing read-only SPL & validating against live Splunk MCP...";
       try {
-        if (simFirst) {
-          await fetch(`/simulate/${id}`, { method: "POST" });
-          await new Promise(r => setTimeout(r, 3000));
-        }
-        const r = await fetch(`/scan/${id}?earliest=-24h`, { method: "POST" });
-        const scan = await r.json();
-        document.getElementById("kpiLatency").textContent = `${(scan.duration_ms/1000).toFixed(1)}s`;
-        for (const a of (scan.advisories||[])) latestById[a.ttp_id] = a;
-        setBusy(false, `Completed ${id}: ${scan.alerts_detected} alert(s) in ${(scan.duration_ms/1000).toFixed(1)}s.`);
-        await loadState();
-      } catch (e) { setBusy(false, `Error: ${e}`); }
+        const r = await fetch("/agents/synthesize", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ttp_id, domain, advisory_text}) });
+        const d = await r.json();
+        if (!r.ok) { st.textContent = `Error: ${d.detail}`; }
+        else { st.textContent = `Synthesized ${d.ttp_id} (${d.spl_validated ? 'SPL Validated Live' : 'Review SPL Warning'}).`; await loadDynamicAgents(); await loadState(); }
+      } finally { btn.disabled = false; }
+    }
+
+    async function activateDynamic(id) {
+      const r = await fetch(`/agents/dynamic/${id}/activate?sync_to_splunk=true`, { method:"POST" });
+      const d = await r.json();
+      document.getElementById("facStatus").textContent = `Activated ${d.ttp_id}! Splunk webhook stanza: ${d.splunk_alert_sync?.stanza} (${d.splunk_alert_sync?.action}).`;
+      await loadDynamicAgents(); await loadState();
+    }
+
+    async function runAlertSync(dryRun) {
+      document.getElementById("syncStatus").textContent = dryRun ? "Running dry-run preview..." : "Syncing alerts to Splunk REST API...";
+      const r = await fetch(`/alerts/sync?dry_run=${dryRun}`, { method:"POST" });
+      const d = await r.json();
+      document.getElementById("syncStatus").textContent = r.ok ? `Synced ${d.synced_count} Splunk Alert Webhooks (dry_run=${d.dry_run}).` : `Note: ${d.detail}`;
+      document.getElementById("syncOutput").textContent = JSON.stringify(d, null, 2);
+    }
+
+    async function loadWebhooks() {
+      const r = await fetch("/webhooks?limit=25"); const list = await r.json();
+      const el = document.getElementById("webhookList");
+      if (!list.length) { el.innerHTML = `<p class="text-xs text-slate-500">No Splunk webhooks received yet.</p>`; return; }
+      el.innerHTML = list.map(w => `<div class="rounded-lg border border-slate-200 p-2.5 text-xs flex items-center justify-between gap-2">
+        <div><span class="font-bold text-navy-900">${w.ttp_id}</span> &bull; <span class="font-mono text-[11px]">${w.search_name || w.event_id}</span><div class="text-[11px] text-slate-500">${w.received_at} &bull; SID: ${w.splunk_sid || '-'}</div></div>
+        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${w.state==='completed'?'bg-emerald-100 text-emerald-800':w.state==='error'?'bg-red-100 text-red-700':'bg-amber-100 text-amber-800'}">${w.state.toUpperCase()}</span>
+      </div>`).join("");
+    }
+
+    async function runLiveScenario(id, simFirst) {
+      document.getElementById("liveBanner").textContent = simFirst ? `Emitting live logs & scanning ${id}...` : `Querying live Splunk MCP for ${id}...`;
+      if (simFirst && BUILTIN_SCENARIOS.some(x => x.id === id)) { await fetch(`/simulate/${id}`, { method:"POST" }); await new Promise(r => setTimeout(r, 3000)); }
+      const r = await fetch(`/scan/${id}?earliest=-24h`, { method:"POST" }); const scan = await r.json();
+      for (const a of (scan.advisories||[])) latestById[a.ttp_id] = a;
+      document.getElementById("liveBanner").textContent = `Completed ${id}: ${scan.alerts_detected} alert(s) in ${(scan.duration_ms/1000).toFixed(1)}s.`;
+      await loadState();
     }
 
     async function runLiveScanAll(simFirst) {
-      setBusy(true, simFirst ? "Emitting all 17 scenarios to Splunk & running all 17 K8s agents..." : "Scanning all 17 K8s agents against live Splunk MCP...");
-      try {
-        if (simFirst) {
-          await fetch("/simulate/ALL", { method: "POST" });
-          await new Promise(r => setTimeout(r, 4000));
-        }
-        const r = await fetch("/scan?earliest=-24h", { method: "POST" });
-        const scan = await r.json();
-        document.getElementById("kpiLatency").textContent = `${(scan.duration_ms/1000).toFixed(1)}s`;
-        for (const a of (scan.advisories||[])) latestById[a.ttp_id] = a;
-        setBusy(false, `Scan ${scan.scan_id} finished: ${scan.alerts_detected}/${scan.total_agents_run} detected in ${(scan.duration_ms/1000).toFixed(1)}s.`);
-        await loadState();
-      } catch (e) { setBusy(false, `Error: ${e}`); }
+      document.getElementById("liveBanner").textContent = simFirst ? "Simulating all 17 scenarios & scanning..." : "Scanning all active agents...";
+      if (simFirst) { await fetch("/simulate/ALL", { method:"POST" }); await new Promise(r => setTimeout(r, 4000)); }
+      const r = await fetch("/scan?earliest=-24h", { method:"POST" }); const scan = await r.json();
+      for (const a of (scan.advisories||[])) latestById[a.ttp_id] = a;
+      document.getElementById("liveBanner").textContent = `Scan ${scan.scan_id}: ${scan.alerts_detected}/${scan.total_agents_run} detected in ${(scan.duration_ms/1000).toFixed(1)}s.`;
+      await loadState();
     }
 
     function selectScenario(id) { currentId = id; renderAll(); }
-    function setPhase(p) {
-      currentPhase = p;
-      document.getElementById("btnPhase1").className = p===1 ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 text-white shadow-sm" : "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600";
-      document.getElementById("btnPhase2").className = p===2 ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow-sm" : "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600";
-      document.getElementById("kpiRiskValue").textContent = p===1 ? "Zero Prod Impact" : "Human-Approved";
+    function togglePhase() {
+      currentPhase = currentPhase === 1 ? 2 : 1;
+      document.getElementById("kpiRiskValue").textContent = currentPhase === 1 ? "Phase 1 Read-Only" : "Phase 2 Approved";
       renderAll();
     }
     async function approveContainment() {
