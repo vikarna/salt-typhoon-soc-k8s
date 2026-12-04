@@ -34,7 +34,7 @@ All 17 agents share a single non-root (`UID 10001`) universal image parameterize
 ```bash
 SRC_REG="867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon"
 DST_REG="<YOUR_ONPREM_REGISTRY>/ai-netsecops"
-TAG="2.4.1"
+TAG="2.4.2"
 
 for img in netsecops-agent orchestrator-ui; do
   docker pull --platform linux/amd64 "${SRC_REG}/${img}:${TAG}"
