@@ -35,6 +35,29 @@ class DynamicAgentSpec(BaseModel):
     spl_validation_note: str = ""
 
 
+def normalize_spl_syntax(spl: str) -> str:
+    """Fix common LLM Splunk SPL syntax mistakes deterministically before MCP validation.
+    - Converts invalid `field=(a OR b OR c)` into valid `(field=a OR field=b OR field=c)`."""
+    q = (spl or "").strip()
+
+    def _expand_field_or(match: re.Match) -> str:
+        field = match.group(1)
+        inner = match.group(2)
+        parts = [p.strip() for p in re.split(r"\s+OR\s+", inner, flags=re.IGNORECASE) if p.strip()]
+        if len(parts) <= 1:
+            return match.group(0)
+        expanded = []
+        for p in parts:
+            if "=" in p:
+                expanded.append(p)
+            else:
+                expanded.append(f"{field}={p}")
+        return "(" + " OR ".join(expanded) + ")"
+
+    q = re.sub(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*=\s*\(([^()]+)\)", _expand_field_or, q)
+    return q
+
+
 def validate_readonly_spl(spl: str) -> Tuple[bool, str]:
     q = (spl or "").strip()
     if not q:
@@ -124,12 +147,13 @@ class AgentFactory:
             "SPL SYNTAX RULES:\n"
             "1. Never place `lookup` or `where` inside `NOT (...)` or a boolean search expression.\n"
             "2. Always chain lookups and filters with pipes: `index=... | lookup <csv> <csv_col> AS <field> OUTPUT <out> | where ... | stats ...`.\n"
-            "3. Wrap multi-word phrases in double quotes (e.g. \"router bgp\") and parenthesize OR clauses properly.\n"
-            "4. Return ONLY valid single-line JSON: {\"spl_query\": \"<fixed single-line SPL>\"}"
+            "3. Never write `field=(a OR b)`; always write `(field=a OR field=b)` or `field IN (a, b)`.\n"
+            "4. Wrap multi-word phrases in double quotes (e.g. \"router bgp\") and parenthesize OR clauses properly.\n"
+            "5. Return ONLY valid single-line JSON: {\"spl_query\": \"<fixed single-line SPL>\"}"
         )
         raw = self._call_llm(repair_system, repair_user, max_tokens=500)
         parsed = json.loads(_extract_json_object(raw))
-        return (parsed.get("spl_query") or "").strip()
+        return normalize_spl_syntax(parsed.get("spl_query") or "")
 
     def synthesize(self, ttp_id: str, advisory_text: str, domain: str = "Talos / Custom TTP") -> DynamicAgentSpec:
         schema_hint = {
@@ -145,7 +169,8 @@ class AgentFactory:
             "You are a senior Splunk Detection Engineering and Cisco NetSecOps architect. "
             "Convert the provided threat advisory / Talos IoC / new TTP into a strictly read-only Splunk SPL detection query "
             "and a declarative SOC agent specification. Never use mutating SPL commands (delete, collect, outputlookup, script). "
-            "Always chain `| lookup ... | where ... | stats ...` with pipes (never put `lookup` or `where` inside `NOT (...)`)."
+            "Always chain `| lookup ... | where ... | stats ...` with pipes (never put `lookup` or `where` inside `NOT (...)`), "
+            "and never write `field=(a OR b)`—write `(field=a OR field=b)`."
         )
         user_prompt = (
             f"{self.SCHEMA_CONTEXT}\n\n"
@@ -158,6 +183,7 @@ class AgentFactory:
 
         spec = DynamicAgentSpec.model_validate_json(_extract_json_object(raw))
         spec.ttp_id = ttp_id.upper()
+        spec.spl_query = normalize_spl_syntax(spec.spl_query)
         spec.source_advisory = advisory_text[:2000]
         spec.status = "draft"
 
@@ -165,6 +191,7 @@ class AgentFactory:
         if not ok:
             raise ValueError(f"Synthesized SPL failed safety guardrail: {reason}")
         if spec.enrichment_spl:
+            spec.enrichment_spl = normalize_spl_syntax(spec.enrichment_spl)
             ok_e, reason_e = validate_readonly_spl(spec.enrichment_spl)
             if not ok_e:
                 spec.enrichment_spl = ""

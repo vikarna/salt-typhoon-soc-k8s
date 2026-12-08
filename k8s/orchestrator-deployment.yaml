@@ -144,7 +144,7 @@ spec:
                 configMapKeyRef:
                   key: "SPLUNK_INDEX_THREAT_ACTIVITY"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/orchestrator-ui:2.4.3"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/orchestrator-ui:2.4.4"
           imagePullPolicy: "IfNotPresent"
           name: "orchestrator-ui"
           ports:
