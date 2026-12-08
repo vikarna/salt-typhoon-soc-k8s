@@ -90,6 +90,47 @@ class AgentFactory:
         self.llm = llm_client
         self.splunk = splunk_client
 
+    def _call_llm(self, system_prompt: str, user_prompt: str, max_tokens: int = 1200) -> str:
+        if getattr(self.llm, "provider_name", "") == "bedrock":
+            resp = self.llm.client.converse(
+                modelId=self.llm.model,
+                system=[{"text": system_prompt}],
+                messages=[{"role": "user", "content": [{"text": user_prompt}]}],
+                inferenceConfig={"temperature": 0.1, "maxTokens": max_tokens},
+            )
+            return resp["output"]["message"]["content"][0]["text"]
+        resp = self.llm.client.chat.completions.create(
+            model=self.llm.model,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            temperature=0.1,
+            max_tokens=max_tokens,
+        )
+        return resp.choices[0].message.content or ""
+
+    def _repair_spl(self, broken_spl: str, splunk_error: str, advisory_text: str) -> str:
+        repair_system = (
+            "You are a senior Splunk SPL expert. Fix the syntax error in the provided Splunk SPL query "
+            "using the exact Splunk error message. Keep the query strictly read-only (no delete, collect, "
+            "outputlookup, outputcsv, sendemail, script). Return ONLY valid JSON: {\"spl_query\": \"...\"}."
+        )
+        repair_user = (
+            f"{self.SCHEMA_CONTEXT}\n\n"
+            f"ORIGINAL ADVISORY:\n{advisory_text[:1000]}\n\n"
+            f"BROKEN SPL QUERY:\n{broken_spl}\n\n"
+            f"SPLUNK MCP ERROR:\n{splunk_error[:600]}\n\n"
+            "SPL SYNTAX RULES:\n"
+            "1. Never place `lookup` or `where` inside `NOT (...)` or a boolean search expression.\n"
+            "2. Always chain lookups and filters with pipes: `index=... | lookup <csv> <csv_col> AS <field> OUTPUT <out> | where ... | stats ...`.\n"
+            "3. Wrap multi-word phrases in double quotes (e.g. \"router bgp\") and parenthesize OR clauses properly.\n"
+            "4. Return ONLY valid single-line JSON: {\"spl_query\": \"<fixed single-line SPL>\"}"
+        )
+        raw = self._call_llm(repair_system, repair_user, max_tokens=500)
+        parsed = json.loads(_extract_json_object(raw))
+        return (parsed.get("spl_query") or "").strip()
+
     def synthesize(self, ttp_id: str, advisory_text: str, domain: str = "Talos / Custom TTP") -> DynamicAgentSpec:
         schema_hint = {
             "ttp_id": ttp_id.upper(),
@@ -103,7 +144,8 @@ class AgentFactory:
         system_prompt = (
             "You are a senior Splunk Detection Engineering and Cisco NetSecOps architect. "
             "Convert the provided threat advisory / Talos IoC / new TTP into a strictly read-only Splunk SPL detection query "
-            "and a declarative SOC agent specification. Never use mutating SPL commands (delete, collect, outputlookup, script)."
+            "and a declarative SOC agent specification. Never use mutating SPL commands (delete, collect, outputlookup, script). "
+            "Always chain `| lookup ... | where ... | stats ...` with pipes (never put `lookup` or `where` inside `NOT (...)`)."
         )
         user_prompt = (
             f"{self.SCHEMA_CONTEXT}\n\n"
@@ -112,26 +154,7 @@ class AgentFactory:
             f"{json.dumps(schema_hint, indent=2)}"
         )
 
-        # Call underlying Bedrock or OpenAI-compatible vLLM client directly
-        if getattr(self.llm, "provider_name", "") == "bedrock":
-            resp = self.llm.client.converse(
-                modelId=self.llm.model,
-                system=[{"text": system_prompt}],
-                messages=[{"role": "user", "content": [{"text": user_prompt}]}],
-                inferenceConfig={"temperature": 0.1, "maxTokens": 1200},
-            )
-            raw = resp["output"]["message"]["content"][0]["text"]
-        else:
-            resp = self.llm.client.chat.completions.create(
-                model=self.llm.model,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-                temperature=0.1,
-                max_tokens=1200,
-            )
-            raw = resp.choices[0].message.content or ""
+        raw = self._call_llm(system_prompt, user_prompt, max_tokens=1200)
 
         spec = DynamicAgentSpec.model_validate_json(_extract_json_object(raw))
         spec.ttp_id = ttp_id.upper()
@@ -146,14 +169,28 @@ class AgentFactory:
             if not ok_e:
                 spec.enrichment_spl = ""
 
-        # Dry-run validate SPL syntax against live Splunk MCP if available
+        # Dry-run validate SPL syntax against live Splunk MCP, with 1-step automatic self-repair on error
         if self.splunk is not None:
             try:
                 self.splunk.run_spl(spec.spl_query, earliest="-15m", latest="now")
                 spec.spl_validated = True
                 spec.spl_validation_note = "SPL syntax verified live against Splunk MCP"
             except Exception as exc:
-                spec.spl_validated = False
-                spec.spl_validation_note = f"Splunk MCP validation warning: {exc}"
+                initial_err = str(exc)
+                try:
+                    repaired = self._repair_spl(spec.spl_query, initial_err, advisory_text)
+                    ok_r, reason_r = validate_readonly_spl(repaired)
+                    if not ok_r:
+                        raise ValueError(f"Repaired SPL failed safety guardrail: {reason_r}")
+                    self.splunk.run_spl(repaired, earliest="-15m", latest="now")
+                    spec.spl_query = repaired
+                    spec.spl_validated = True
+                    spec.spl_validation_note = "SPL syntax verified live against Splunk MCP (auto-repaired after initial syntax feedback)"
+                except Exception as repair_exc:
+                    spec.spl_validated = False
+                    spec.spl_validation_note = (
+                        f"Splunk MCP validation failed after auto-repair. "
+                        f"Initial: {initial_err[:180]} | Repair: {str(repair_exc)[:180]}"
+                    )
 
         return spec

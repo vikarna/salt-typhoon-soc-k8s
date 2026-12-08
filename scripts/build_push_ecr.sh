@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REG="${ECR_REGISTRY:-867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon}"
-TAG="${IMAGE_TAG:-2.4.2}"
+TAG="${IMAGE_TAG:-2.4.3}"
 REGION="${AWS_REGION:-ap-south-1}"
 
 aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "${REG%%/*}"
