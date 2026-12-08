@@ -157,6 +157,8 @@ spec:
             - secretRef:
                 name: "ai-netsecops-secrets"
                 optional: true
+      imagePullSecrets:
+        - name: "ecr-regcred"
       dnsPolicy: "ClusterFirst"
       restartPolicy: "Always"
       schedulerName: "default-scheduler"
