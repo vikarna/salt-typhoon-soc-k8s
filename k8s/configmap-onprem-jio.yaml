@@ -7,7 +7,7 @@ data:
   ENVIRONMENT_NAME: "jio-onprem-vlan792-poc-v2"
   LLM_BASE_URL: "REPLACE_WITH_ONPREM_VLLM_URL_PORT_8000_V1"
   LLM_MAX_TOKENS: "1400"
-  LLM_MODEL: "Qwen/Qwen2.5-7B-Instruct"
+  LLM_MODEL: "fdtn-ai/Foundation-Sec-8B-Instruct"
   LLM_PROVIDER: "openai_compatible"
   LLM_RETRIES: "2"
   LLM_TEMPERATURE: "0.1"

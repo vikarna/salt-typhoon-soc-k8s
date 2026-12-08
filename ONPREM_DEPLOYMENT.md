@@ -9,7 +9,7 @@ Deploy all **17 AI-NetSecOps Agents** (7 Salt Typhoon TTPs + 9 RJIL Customer Use
 ### Kubernetes & Compute
 - On-premise Kubernetes `1.28+` cluster with default `StorageClass` (for the `2Gi` orchestrator PVC) and `kubectl` access.
 - CPU workers: at least `2 vCPU / 4 GiB RAM` free for all 18 pods (17 individual agent pods at `50m CPU / 128Mi RAM` request each + `orchestrator-ui`).
-- On-prem GPU node running an OpenAI-compatible LLM server (e.g., **vLLM** serving `Qwen/Qwen2.5-7B-Instruct` or `Llama-3.3-70B-Instruct` on `:8000/v1`).
+- On-prem GPU node running an OpenAI-compatible LLM server (e.g., **vLLM** serving `fdtn-ai/Foundation-Sec-8B-Instruct` on `:8000/v1`).
 
 ### Splunk Enterprise / ES
 - Official **Splunk MCP Server `2.0.0`** installed and enabled on the Splunk Search Head / Heavy Forwarder (`:8089/services/mcp`).
@@ -62,7 +62,7 @@ sed -i.bak "s|867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon|${DST_R
 Update these keys in `k8s/configmap-onprem-jio.yaml`:
 - `LLM_PROVIDER`: `"openai_compatible"`
 - `LLM_BASE_URL`: `"http://<GPU_NODE_IP>:8000/v1"`
-- `LLM_MODEL`: `"Qwen/Qwen2.5-7B-Instruct"` (must match the model name served by vLLM)
+- `LLM_MODEL`: `"fdtn-ai/Foundation-Sec-8B-Instruct"` (must match the model name served by vLLM)
 - `SPLUNK_MCP_URL`: `"https://<SPLUNK_HF_OR_SH_IP>:8089/services/mcp"`
 - `SPLUNK_MGMT_URL`: `"https://<SPLUNK_SH_IP>:8089"` *(optional, for Approach 1 Alert Auto-Sync)*
 - `SPLUNK_MCP_VERIFY_SSL`: `"false"` *(set `"true"` once internal CA bundle is mounted)*
