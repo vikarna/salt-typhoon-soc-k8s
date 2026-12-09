@@ -23,6 +23,16 @@ spec:
       labels:
         app: "orchestrator-ui"
     spec:
+      initContainers:
+        - name: "init-data-perms"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/orchestrator-ui:2.4.4"
+          imagePullPolicy: "IfNotPresent"
+          command: ["sh", "-c", "mkdir -p /data && chown -R 10001:10001 /data"]
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - mountPath: "/data"
+              name: "orchestrator-data"
       containers:
         - env:
             - name: "LLM_BASE_URL"
@@ -173,20 +183,9 @@ spec:
       terminationGracePeriodSeconds: 30
       volumes:
         - name: "orchestrator-data"
-          persistentVolumeClaim:
-            claimName: "orchestrator-data-pvc"
----
-apiVersion: "v1"
-kind: "PersistentVolumeClaim"
-metadata:
-  name: "orchestrator-data-pvc"
-  namespace: "ai-netsecops"
-spec:
-  accessModes:
-    - "ReadWriteOnce"
-  resources:
-    requests:
-      storage: "2Gi"
+          hostPath:
+            path: "/var/lib/ai-netsecops/data"
+            type: "DirectoryOrCreate"
 ---
 apiVersion: "v1"
 kind: "Service"
