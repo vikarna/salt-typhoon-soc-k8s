@@ -154,6 +154,8 @@ spec:
           terminationMessagePath: "/dev/termination-log"
           terminationMessagePolicy: "File"
           envFrom:
+            - configMapRef:
+                name: "salt-typhoon-config"
             - secretRef:
                 name: "ai-netsecops-secrets"
                 optional: true
