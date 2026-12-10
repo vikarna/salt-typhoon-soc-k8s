@@ -1,0 +1,22 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    SALT_TYPHOON_DB_PATH=/data/advisories.sqlite \
+    PORT=8080
+
+RUN useradd --create-home --uid 10001 --shell /sbin/nologin appuser && \
+    mkdir -p /data && chown -R 10001:10001 /data
+WORKDIR /app
+
+COPY requirements.txt /app/
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY app /app/app
+# Use the production on-prem SOC UI (no simulation/manual scan controls)
+RUN cp /app/app/static/index_onprem.html /app/app/static/index.html && \
+    chown -R 10001:10001 /app
+
+USER 10001
+EXPOSE 8080
+CMD ["sh", "-c", "uvicorn app.orchestrator_service:app --host 0.0.0.0 --port ${PORT}"]
