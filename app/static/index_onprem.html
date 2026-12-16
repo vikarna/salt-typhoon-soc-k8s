@@ -3,41 +3,42 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI-NetSecOps SOC — Production</title>
+  <title>AI-NetSecOps SOC — Splunk Enterprise Edition</title>
   <style>
-    /* 100% Air-Gapped Production Stylesheet (Zero External CDNs) */
+    /* 100% Air-Gapped Splunk Dark Mode Production Stylesheet (Zero External CDNs) */
     *, *::before, *::after { box-sizing: border-box; }
     :root {
-      --bg: #F8FAFC;
-      --surface: #FFFFFF;
-      --border: #E2E8F0;
-      --border-strong: #CBD5E1;
-      --navy: #0B2E59;
-      --navy-hover: #133E73;
-      --navy-soft: rgba(11, 46, 89, 0.06);
-      --text: #0F172A;
-      --text-2: #334155;
-      --muted: #64748B;
-      --muted-2: #94A3B8;
-      --red: #DC2626;
-      --red-bg: #FEF2F2;
-      --red-border: #FECACA;
-      --amber: #B45309;
-      --amber-bg: #FFFBEB;
-      --amber-border: #FDE68A;
-      --green: #047857;
-      --green-bg: #ECFDF5;
-      --green-border: #A7F3D0;
-      --teal: #0F766E;
-      --sky: #0369A1;
-      --sky-bg: #F0F9FF;
-      --sky-border: #BAE6FD;
-      --code-bg: #0F172A;
-      --code-fg: #E2E8F0;
+      --bg: #111217;
+      --bg-grid: rgba(148, 163, 184, 0.04);
+      --surface: #181E26;
+      --surface-2: #1E2631;
+      --terminal: #0C1016;
+      --border: #2B3442;
+      --border-strong: #3A4658;
+      --text: #F1F5F9;
+      --text-2: #CBD5E1;
+      --muted: #8B9BB4;
+      --muted-2: #64748B;
+      /* Official Splunk Brand & Semantic Palette */
+      --splunk-pink: #E20082;
+      --splunk-orange: #FF6B00;
+      --splunk-grad: linear-gradient(90deg, #E20082 0%, #FF6B00 100%);
+      --splunk-red: #DC4E41;
+      --splunk-red-bg: rgba(220, 78, 65, 0.14);
+      --splunk-red-bdr: rgba(220, 78, 65, 0.45);
+      --splunk-amber: #F8BE34;
+      --splunk-amber-bg: rgba(248, 190, 52, 0.13);
+      --splunk-amber-bdr: rgba(248, 190, 52, 0.42);
+      --splunk-cyan: #009CEB;
+      --splunk-cyan-bg: rgba(0, 156, 235, 0.14);
+      --splunk-cyan-bdr: rgba(0, 156, 235, 0.45);
+      --splunk-green: #65A637;
+      --splunk-green-bg: rgba(101, 166, 55, 0.15);
+      --splunk-green-bdr: rgba(101, 166, 55, 0.45);
+      --splunk-purple: #8B5CF6;
       --radius-sm: 8px;
       --radius-md: 12px;
       --radius-lg: 14px;
-      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
     }
 
     body {
@@ -45,7 +46,11 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      background: var(--bg);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+      background-size: 40px 40px;
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
@@ -54,28 +59,29 @@
     button { font-family: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     input, textarea { font-family: inherit; outline: none; color: var(--text); }
-    input:focus, textarea:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(11, 46, 89, 0.1); }
+    input:focus, textarea:focus { border-color: var(--splunk-cyan); box-shadow: 0 0 0 3px rgba(0, 156, 235, 0.18); }
     pre {
       margin: 0;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       overflow-x: auto;
     }
-    pre::-webkit-scrollbar { height: 6px; width: 6px; }
-    pre::-webkit-scrollbar-track { background: #0F172A; }
-    pre::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    pre::-webkit-scrollbar, .incident-list::-webkit-scrollbar { height: 6px; width: 6px; }
+    pre::-webkit-scrollbar-track, .incident-list::-webkit-scrollbar-track { background: var(--terminal); }
+    pre::-webkit-scrollbar-thumb, .incident-list::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
     .hidden { display: none !important; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
 
-    /* Top Header */
+    /* TOP NAVIGATION */
     .topbar {
-      background: var(--surface);
+      background: rgba(17, 18, 23, 0.92);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
-      z-index: 30;
+      z-index: 40;
     }
     .topbar-inner {
-      max-width: 1440px;
+      max-width: 1480px;
       margin: 0 auto;
       padding: 0 24px;
       height: 62px;
@@ -84,103 +90,103 @@
       justify-content: space-between;
       gap: 16px;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .brand { display: flex; align-items: center; gap: 11px; }
     .brand-icon {
       width: 34px;
       height: 34px;
       border-radius: 9px;
-      background: var(--navy);
+      background: var(--splunk-grad);
       display: flex;
       align-items: center;
       justify-content: center;
+      box-shadow: 0 0 16px rgba(226, 0, 130, 0.35);
       flex-shrink: 0;
     }
     .brand-title {
       font-size: 16px;
       font-weight: 800;
       letter-spacing: -0.02em;
-      color: var(--navy);
+      background: var(--splunk-grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
       margin: 0;
     }
-    .brand-pill {
-      font-size: 11px;
-      font-weight: 600;
+    .brand-sub {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
       color: var(--muted);
-      background: #F1F5F9;
-      border: 1px solid var(--border);
-      padding: 2px 8px;
-      border-radius: 999px;
+      text-transform: uppercase;
+      margin: 1px 0 0;
     }
 
-    .nav-tabs {
-      display: flex;
-      align-items: stretch;
-      height: 62px;
-      gap: 6px;
-    }
+    .nav-tabs { display: flex; align-items: stretch; height: 62px; gap: 8px; }
     .nav-tab {
       position: relative;
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 0 14px;
+      padding: 0 16px;
       font-size: 13.5px;
       font-weight: 600;
       color: var(--muted);
-      border-bottom: 2px solid transparent;
-      transition: color 0.15s ease, border-color 0.15s ease;
+      transition: color 0.15s ease;
     }
     .nav-tab:hover { color: var(--text); }
-    .nav-tab.active {
-      color: var(--navy);
-      border-bottom-color: var(--navy);
+    .nav-tab.active { color: #FFFFFF; }
+    .nav-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 3px;
+      background: var(--splunk-grad);
+      border-radius: 3px 3px 0 0;
+      box-shadow: 0 0 10px rgba(226, 0, 130, 0.55);
     }
     .nav-count {
       font-size: 11px;
       font-weight: 700;
-      padding: 1px 6px;
+      padding: 1px 7px;
       border-radius: 999px;
-      background: #F1F5F9;
+      background: rgba(255, 255, 255, 0.08);
       color: var(--text-2);
     }
     .nav-tab.active .nav-count {
-      background: var(--navy-soft);
-      color: var(--navy);
+      background: rgba(226, 0, 130, 0.22);
+      color: #FDA4AF;
     }
 
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
     .live-pill {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 5px 11px;
+      padding: 5px 12px;
       border-radius: 999px;
-      background: var(--green-bg);
-      border: 1px solid var(--green-border);
-      color: var(--green);
+      background: var(--splunk-green-bg);
+      border: 1px solid var(--splunk-green-bdr);
+      color: #86EFAC;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
+      box-shadow: 0 0 12px rgba(101, 166, 55, 0.18);
     }
     .pulse-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #10B981;
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #4ADE80;
+      box-shadow: 0 0 8px #4ADE80;
       animation: pulse 2s ease-in-out infinite;
     }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-
+    .clock-pill {
+      padding: 5px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
     .icon-btn {
-      width: 34px;
-      height: 34px;
+      width: 34px; height: 34px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
       background: var(--surface);
@@ -188,20 +194,20 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: background 0.15s ease;
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
-    .icon-btn:hover { background: #F1F5F9; }
+    .icon-btn:hover { background: var(--surface-2); border-color: var(--border-strong); color: #FFFFFF; }
 
-    /* Main Container */
+    /* MAIN LAYOUT */
     .container {
       flex: 1;
       width: 100%;
-      max-width: 1440px;
+      max-width: 1480px;
       margin: 0 auto;
-      padding: 20px 24px 32px;
+      padding: 20px 24px 36px;
     }
 
-    /* KPI Strip */
+    /* KPI STRIP */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -209,39 +215,23 @@
       margin-bottom: 20px;
     }
     .kpi-card {
-      background: var(--surface);
+      background: linear-gradient(180deg, rgba(30, 38, 49, 0.88) 0%, rgba(24, 30, 38, 0.94) 100%);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 16px 18px;
-      box-shadow: var(--shadow-sm);
+      padding: 15px 18px;
+      position: relative;
+      overflow: hidden;
     }
-    .kpi-label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      margin: 0 0 10px;
-    }
-    .kpi-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .kpi-val {
-      font-size: 28px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      line-height: 1.1;
-      color: var(--text);
-    }
-    .kpi-val.teal { font-size: 18px; color: var(--teal); }
-    .kpi-sub {
-      font-size: 11.5px;
-      color: var(--muted);
-      margin: 6px 0 0;
-    }
+    .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); margin: 0 0 8px; }
+    .kpi-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+    .kpi-val { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
+    .kpi-val.red { color: var(--splunk-red); text-shadow: 0 0 18px rgba(220, 78, 65, 0.28); }
+    .kpi-val.amber { color: var(--splunk-amber); text-shadow: 0 0 18px rgba(248, 190, 52, 0.25); }
+    .kpi-val.cyan { color: var(--splunk-cyan); text-shadow: 0 0 18px rgba(0, 156, 235, 0.28); }
+    .kpi-val.green { font-size: 19px; color: #7FD14B; text-shadow: 0 0 14px rgba(101, 166, 55, 0.25); }
+    .kpi-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; gap: 8px; }
 
-    /* Badges & Pills */
+    /* PILLS & BADGES */
     .pill {
       display: inline-flex;
       align-items: center;
@@ -253,91 +243,75 @@
       white-space: nowrap;
     }
     .pill-dot { width: 6px; height: 6px; border-radius: 50%; }
-    .pill-red { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
-    .pill-red .pill-dot { background: var(--red); }
-    .pill-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
-    .pill-amber .pill-dot { background: #F59E0B; }
-    .pill-green { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
-    .pill-green .pill-dot { background: #10B981; }
-    .pill-navy { background: var(--navy); color: #FFFFFF; }
-    .pill-slate { background: #F1F5F9; color: var(--text-2); border: 1px solid var(--border); }
-    .pill-sky { background: var(--sky-bg); color: var(--sky); border: 1px solid var(--sky-border); }
+    .pill-red { background: var(--splunk-red-bg); color: #FCA5A5; border: 1px solid var(--splunk-red-bdr); }
+    .pill-red .pill-dot { background: var(--splunk-red); box-shadow: 0 0 6px var(--splunk-red); }
+    .pill-amber { background: var(--splunk-amber-bg); color: #FDE68A; border: 1px solid var(--splunk-amber-bdr); }
+    .pill-amber .pill-dot { background: var(--splunk-amber); }
+    .pill-cyan { background: var(--splunk-cyan-bg); color: #7DD3FC; border: 1px solid var(--splunk-cyan-bdr); }
+    .pill-green { background: var(--splunk-green-bg); color: #86EFAC; border: 1px solid var(--splunk-green-bdr); }
+    .pill-green .pill-dot { background: #4ADE80; box-shadow: 0 0 6px #4ADE80; }
+    .pill-slate { background: rgba(148, 163, 184, 0.1); color: var(--text-2); border: 1px solid var(--border-strong); }
+    .pill-pink { background: rgba(226, 0, 130, 0.16); color: #F9A8D4; border: 1px solid rgba(226, 0, 130, 0.45); }
+    .pill-orange { background: rgba(255, 107, 0, 0.16); color: #FDBA74; border: 1px solid rgba(255, 107, 0, 0.45); }
+    .pill-purple { background: rgba(139, 92, 246, 0.16); color: #C4B5FD; border: 1px solid rgba(139, 92, 246, 0.45); }
 
     .sev-badge {
       display: inline-flex;
       align-items: center;
-      padding: 2px 7px;
+      padding: 2px 8px;
       border-radius: 6px;
       font-size: 10.5px;
       font-weight: 800;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
     }
-    .sev-CRITICAL { background: #DC2626; color: #FFFFFF; }
-    .sev-HIGH { background: #F59E0B; color: #FFFFFF; }
-    .sev-MEDIUM { background: #0284C7; color: #FFFFFF; }
-    .sev-LOW, .sev-PENDING { background: #E2E8F0; color: #475569; }
+    .sev-CRITICAL { background: var(--splunk-red-bg); color: #FF7B72; border: 1px solid var(--splunk-red-bdr); }
+    .sev-HIGH { background: var(--splunk-amber-bg); color: var(--splunk-amber); border: 1px solid var(--splunk-amber-bdr); }
+    .sev-MEDIUM { background: var(--splunk-cyan-bg); color: #38BDF8; border: 1px solid var(--splunk-cyan-bdr); }
+    .sev-LOW, .sev-PENDING { background: rgba(148, 163, 184, 0.12); color: var(--muted); border: 1px solid var(--border); }
 
-    /* Split Triage Layout */
+    /* CARDS & SPLIT TRIAGE */
+    .card {
+      background: linear-gradient(180deg, rgba(27, 34, 44, 0.94) 0%, rgba(21, 27, 35, 0.96) 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
     .triage-grid {
       display: grid;
-      grid-template-columns: 380px minmax(0, 1fr);
+      grid-template-columns: 365px minmax(0, 1fr);
       gap: 18px;
       align-items: start;
     }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-sm);
-    }
 
-    /* Left Queue */
+    /* LEFT QUEUE */
     .queue-card { padding: 18px; }
-    .queue-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-    .queue-title {
-      font-size: 15px;
-      font-weight: 800;
-      color: var(--text);
-      margin: 0;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .filter-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 14px;
-    }
+    .queue-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .queue-title { font-size: 15px; font-weight: 800; margin: 0; color: #FFFFFF; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
     .filter-btn {
       padding: 5px 11px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
-      color: var(--text-2);
+      color: var(--muted);
       border: 1px solid var(--border);
-      background: var(--surface);
+      background: rgba(15, 23, 42, 0.45);
       transition: all 0.15s ease;
     }
-    .filter-btn:hover { background: #F1F5F9; }
+    .filter-btn:hover { color: #FFFFFF; border-color: var(--border-strong); }
     .filter-btn.active {
-      background: var(--navy);
       color: #FFFFFF;
-      border-color: var(--navy);
+      border-color: var(--splunk-pink);
+      background: rgba(226, 0, 130, 0.18);
+      box-shadow: 0 0 12px rgba(226, 0, 130, 0.22);
     }
     .incident-list {
       display: flex;
       flex-direction: column;
       gap: 9px;
-      max-height: calc(100vh - 300px);
+      max-height: calc(100vh - 305px);
       overflow-y: auto;
-      padding-right: 2px;
+      padding-right: 3px;
     }
     .incident-item {
       width: 100%;
@@ -345,87 +319,89 @@
       padding: 12px 13px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: var(--surface);
-      transition: border-color 0.15s ease, background 0.15s ease;
+      background: rgba(17, 22, 30, 0.72);
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
     }
-    .incident-item:hover { background: #F8FAFC; border-color: var(--border-strong); }
+    .incident-item:hover { background: rgba(30, 38, 49, 0.85); border-color: var(--border-strong); }
     .incident-item.active {
-      border-color: var(--navy);
-      background: var(--navy-soft);
-      box-shadow: inset 3px 0 0 var(--navy);
+      border-color: var(--splunk-orange);
+      background: linear-gradient(135deg, rgba(226, 0, 130, 0.12) 0%, rgba(255, 107, 0, 0.1) 100%);
+      box-shadow: inset 3px 0 0 var(--splunk-pink), 0 0 16px rgba(255, 107, 0, 0.14);
     }
-    .inc-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 5px;
-    }
-    .inc-id-wrap {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
+    .inc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
     .inc-id {
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--navy);
-    }
-    .inc-time {
       font-size: 11px;
-      color: var(--muted);
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--splunk-cyan-bg);
+      color: #7DD3FC;
+      border: 1px solid rgba(0, 156, 235, 0.35);
     }
-    .inc-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text);
-      margin: 0;
-      line-height: 1.35;
-    }
-    .inc-meta {
-      font-size: 11.5px;
-      color: var(--muted);
-      margin: 4px 0 0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
+    .inc-title { font-size: 13px; font-weight: 700; color: #FFFFFF; margin: 0; line-height: 1.35; }
+    .inc-meta { font-size: 11.5px; color: var(--muted); margin: 5px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 
-    /* Right Briefing */
-    .briefing-card { padding: 22px 24px; }
-    .crumb {
-      font-size: 12px;
-      color: var(--muted);
-      margin: 0 0 6px;
-    }
+    /* RIGHT BRIEFING */
+    .briefing-card { padding: 20px 22px; }
     .briefing-head {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
       gap: 16px;
       flex-wrap: wrap;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
-    .briefing-title {
-      font-size: 20px;
+    .briefing-title { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: #FFFFFF; margin: 0 0 10px; }
+    .meta-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; position: relative; }
+
+    /* BUSINESS IMPACT INFO BUTTON & POPOVER */
+    .impact-wrap { position: relative; display: inline-flex; }
+    .impact-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--splunk-cyan-bg);
+      color: #38BDF8;
+      border: 1px solid var(--splunk-cyan-bdr);
+      box-shadow: 0 0 12px rgba(0, 156, 235, 0.22);
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .impact-btn:hover { background: rgba(0, 156, 235, 0.25); box-shadow: 0 0 16px rgba(0, 156, 235, 0.36); }
+    .impact-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      width: 340px;
+      max-width: 85vw;
+      background: #1C2430;
+      border: 1px solid var(--splunk-cyan-bdr);
+      border-radius: 10px;
+      padding: 12px 14px;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.65), 0 0 18px rgba(0, 156, 235, 0.15);
+      z-index: 50;
+    }
+    .impact-popover-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 12px;
       font-weight: 800;
-      letter-spacing: -0.02em;
-      color: var(--text);
-      margin: 0 0 10px;
+      color: #7DD3FC;
     }
-    .meta-pills {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 7px;
+    .impact-popover p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--text-2);
     }
-    .action-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
+
+    /* BUTTONS */
+    .action-group { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .btn {
       padding: 8px 15px;
       border-radius: var(--radius-sm);
@@ -434,83 +410,87 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      transition: opacity 0.15s ease, background 0.15s ease;
     }
-    .btn-primary { background: var(--navy); color: #FFFFFF; }
-    .btn-primary:hover { background: var(--navy-hover); }
-    .btn-secondary { background: var(--surface); color: var(--text-2); border: 1px solid var(--border-strong); }
-    .btn-secondary:hover { background: #F1F5F9; }
-    .btn-emerald { background: #059669; color: #FFFFFF; }
-    .btn-emerald:hover { background: #047857; }
-    .btn-sm { padding: 5px 11px; font-size: 12px; }
-
-    /* 3-Column Executive Summary */
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      margin: 16px 0 20px;
+    .btn-splunk {
+      background: var(--splunk-grad);
+      color: #FFFFFF;
+      box-shadow: 0 0 16px rgba(226, 0, 130, 0.32);
     }
-    .summary-box {
-      background: #F8FAFC;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 15px;
-    }
-    .summary-box h3 {
-      font-size: 12.5px;
-      font-weight: 800;
-      color: var(--text);
-      margin: 0 0 8px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .summary-box p {
-      font-size: 12.5px;
-      line-height: 1.55;
+    .btn-splunk:hover { opacity: 0.92; }
+    .btn-secondary {
+      background: var(--surface-2);
       color: var(--text-2);
-      margin: 0;
+      border: 1px solid var(--border-strong);
     }
+    .btn-secondary:hover { background: #293342; color: #FFFFFF; }
+    .btn-locked {
+      background: rgba(148, 163, 184, 0.08);
+      color: var(--muted);
+      border: 1px dashed var(--border-strong);
+      cursor: not-allowed;
+      opacity: 0.78;
+    }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
 
-    /* Technical Drawer Tabs */
-    .drawer-tabs {
+    /* 2-COLUMN BRIEFING PANELS (WHAT HAPPENED vs RECOMMENDED ACTIONS) */
+    .split-panels {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .detail-box {
+      background: rgba(14, 19, 26, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 14px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .detail-box-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 12px;
-      gap: 12px;
+      gap: 8px;
     }
-    .drawer-tab-list {
-      display: flex;
-      gap: 4px;
+    .detail-box h3 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 800;
+      color: #FFFFFF;
     }
-    .drawer-tab {
-      padding: 9px 14px;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--muted);
-      border-bottom: 2px solid transparent;
-      margin-bottom: -1px;
+    .detail-desc {
+      margin: 0;
+      font-size: 12.2px;
+      line-height: 1.5;
+      color: var(--text-2);
     }
-    .drawer-tab:hover { color: var(--text); }
-    .drawer-tab.active {
-      color: var(--navy);
-      border-bottom-color: var(--navy);
-    }
-    .code-box {
-      background: var(--code-bg);
-      color: var(--code-fg);
-      border-radius: 10px;
-      padding: 15px 16px;
-      font-size: 12px;
-      line-height: 1.6;
-      max-height: 290px;
+    .cmd-box {
+      background: var(--terminal);
+      border: 1px solid #242E3D;
+      border-radius: 8px;
+      padding: 11px 13px;
+      font-size: 11.8px;
+      line-height: 1.55;
+      color: #E2E8F0;
+      max-height: 195px;
       overflow: auto;
+      flex: 1;
+    }
+    .cmd-box.observed { color: #FDE68A; border-left: 3px solid var(--splunk-red); }
+    .cmd-box.remediate { color: #86EFAC; border-left: 3px solid var(--splunk-cyan); }
+    .panel-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 2px;
     }
     .copy-btn {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--muted);
       padding: 4px 9px;
@@ -518,40 +498,73 @@
       border: 1px solid var(--border);
       background: var(--surface);
     }
-    .copy-btn:hover { background: #F1F5F9; color: var(--text); }
+    .copy-btn:hover { color: #FFFFFF; border-color: var(--border-strong); }
 
-    /* Coverage View */
+    /* BOTTOM 2-TAB DRAWER (RAW SPLUNK EVENTS | SPL QUERY) */
+    .drawer-tabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .drawer-tab-list { display: flex; gap: 4px; }
+    .drawer-tab {
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+    }
+    .drawer-tab:hover { color: #FFFFFF; }
+    .drawer-tab.active {
+      color: #FFFFFF;
+      border-bottom-color: var(--splunk-orange);
+    }
+    .code-box {
+      background: var(--terminal);
+      border: 1px solid #242E3D;
+      color: #CBD5E1;
+      border-radius: 9px;
+      padding: 13px 15px;
+      font-size: 11.8px;
+      line-height: 1.55;
+      max-height: 220px;
+      overflow: auto;
+    }
+
+    /* COVERAGE VIEW */
     .page-head {
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
       gap: 16px;
       flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
-    .page-title {
-      font-size: 22px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin: 4px 0 0;
-      color: var(--text);
-    }
-    .summary-strip {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 13px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 18px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-2);
       margin-bottom: 16px;
-      box-shadow: var(--shadow-sm);
     }
-    .strip-sep { color: var(--border-strong); }
+    .kicker {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin: 0 0 4px;
+    }
+    .page-title { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; margin: 0; color: #FFFFFF; }
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .telemetry-card { padding: 18px 20px; }
+    .donut-wrap { display: flex; align-items: center; gap: 24px; margin-top: 12px; flex-wrap: wrap; }
+    .domain-legend { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 9px; }
+    .legend-row { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--text-2); }
+    .legend-bar-bg { flex: 1; height: 6px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); overflow: hidden; }
+    .legend-bar-fg { height: 100%; border-radius: 999px; }
+
     .toolbar {
       display: flex;
       align-items: center;
@@ -561,25 +574,20 @@
       margin-bottom: 14px;
     }
     .search-input {
-      padding: 7px 12px;
+      padding: 8px 12px;
       border-radius: var(--radius-sm);
-      border: 1px solid var(--border-strong);
+      border: 1px solid var(--border);
       background: var(--surface);
       font-size: 12.5px;
-      min-width: 230px;
+      min-width: 240px;
     }
     .table-wrap {
       overflow-x: auto;
       border-radius: var(--radius-md);
       border: 1px solid var(--border);
       background: var(--surface);
-      box-shadow: var(--shadow-sm);
     }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th {
       text-align: left;
       padding: 11px 16px;
@@ -588,67 +596,37 @@
       letter-spacing: 0.05em;
       text-transform: uppercase;
       color: var(--muted);
-      background: #F8FAFC;
+      background: rgba(12, 16, 22, 0.7);
       border-bottom: 1px solid var(--border);
     }
-    td {
-      padding: 12px 16px;
-      border-bottom: 1px solid #F1F5F9;
-      color: var(--text-2);
-      vertical-align: middle;
-    }
+    td { padding: 12px 16px; border-bottom: 1px solid rgba(43, 52, 66, 0.65); color: var(--text-2); vertical-align: middle; }
     tr:last-child td { border-bottom: 0; }
-    tr:hover td { background: #F8FAFC; }
-    .link-btn {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--navy);
-    }
+    tr:hover td { background: rgba(255, 255, 255, 0.025); }
+    .link-btn { font-size: 12.5px; font-weight: 700; color: #38BDF8; }
     .link-btn:hover { text-decoration: underline; }
 
-    /* Agent Factory View */
-    .factory-grid {
-      display: grid;
-      grid-template-columns: 440px minmax(0, 1fr);
-      gap: 18px;
-      align-items: start;
-    }
-    .field-label {
-      display: block;
-      font-size: 11.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      color: var(--muted);
-      margin-bottom: 5px;
-    }
+    /* FACTORY VIEW */
+    .factory-grid { display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 18px; align-items: start; }
+    .field-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 5px; }
     .text-input, .text-area {
       width: 100%;
-      padding: 9px 11px;
+      padding: 9px 12px;
       border-radius: var(--radius-sm);
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
+      border: 1px solid var(--border);
+      background: var(--terminal);
       font-size: 13px;
     }
     .text-area { line-height: 1.5; resize: vertical; }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .stack-14 > * + * { margin-top: 14px; }
     .stack-10 > * + * { margin-top: 10px; }
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 13px; }
+    .empty-state strong { display: block; color: #FFFFFF; font-size: 15px; margin-bottom: 5px; }
 
-    .empty-state {
-      text-align: center;
-      padding: 44px 20px;
-      color: var(--muted);
-      font-size: 13px;
-    }
-    .empty-state strong { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
-
-    /* Responsive */
-    @media (max-width: 1100px) {
+    @media (max-width: 1180px) {
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .triage-grid, .factory-grid { grid-template-columns: 1fr; }
-      .summary-grid { grid-template-columns: 1fr; }
-      .incident-list { max-height: 360px; }
+      .triage-grid, .factory-grid, .telemetry-grid, .split-panels { grid-template-columns: 1fr; }
+      .incident-list { max-height: 320px; }
     }
     @media (max-width: 680px) {
       .topbar-inner { height: auto; padding: 10px 16px; flex-wrap: wrap; }
@@ -664,16 +642,15 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2">
-            <path d="M12 2.5L4 6v5.5c0 5.1 3.4 9.7 8 11 4.6-1.3 8-5.9 8-11V6l-8-3.5z" fill="rgba(56,189,248,0.18)" stroke="#38BDF8"/>
-            <circle cx="12" cy="10" r="1.6" fill="#FFFFFF" stroke="none"/>
-            <circle cx="8.8" cy="14.2" r="1.3" fill="#2DD4BF" stroke="none"/>
-            <circle cx="15.2" cy="14.2" r="1.3" fill="#2DD4BF" stroke="none"/>
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="8 5 16 12 8 19"/>
           </svg>
         </div>
-        <h1 class="brand-title">AI-NetSecOps SOC</h1>
-        <span id="envBadge" class="brand-pill">Production</span>
+        <div>
+          <h1 class="brand-title">AI-NetSecOps SOC</h1>
+          <p class="brand-sub">Enterprise Cybersecurity Operations</p>
+        </div>
       </div>
 
       <nav class="nav-tabs" aria-label="Primary">
@@ -691,10 +668,11 @@
       <div class="topbar-right">
         <div class="live-pill" id="liveStatusPill" title="Auto-refreshes every 15 seconds">
           <span class="pulse-dot"></span>
-          <span id="liveStatusText">Splunk Live</span>
+          <span id="liveStatusText">Splunk MCP Live</span>
         </div>
+        <div id="clockPill" class="clock-pill mono">--:--:--</div>
         <button class="icon-btn" onclick="refreshAll(true)" title="Refresh now" aria-label="Refresh">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
             <polyline points="21 3 21 9 15 9"/>
           </svg>
@@ -705,39 +683,56 @@
 
   <main class="container">
 
-    <!-- TAB 1: INCIDENTS (PRIMARY TRIAGE VIEW) -->
+    <!-- TAB 1: INCIDENTS -->
     <section id="viewIncidents">
       <div class="kpi-grid">
         <div class="kpi-card">
           <p class="kpi-label">Critical Alerts</p>
           <div class="kpi-row">
-            <span id="kpiCritical" class="kpi-val">0</span>
-            <span id="kpiCriticalPill" class="pill pill-red"><span class="pill-dot"></span>Active</span>
+            <span id="kpiCritical" class="kpi-val red">0</span>
+            <svg width="78" height="24" viewBox="0 0 78 24" fill="none">
+              <polyline points="2,20 16,17 28,19 42,11 54,15 66,6 76,12" stroke="#DC4E41" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
           </div>
-          <p id="kpiCriticalSub" class="kpi-sub">Immediate triage required</p>
+          <div class="kpi-foot">
+            <span class="pill pill-red"><span class="pill-dot"></span>Immediate Triage</span>
+          </div>
         </div>
         <div class="kpi-card">
           <p class="kpi-label">High Alerts</p>
           <div class="kpi-row">
-            <span id="kpiHigh" class="kpi-val">0</span>
-            <span class="pill pill-amber"><span class="pill-dot"></span>Needs Review</span>
+            <span id="kpiHigh" class="kpi-val amber">0</span>
+            <svg width="78" height="24" viewBox="0 0 78 24" fill="none">
+              <polyline points="2,18 14,13 28,16 42,9 56,14 68,8 76,11" stroke="#F8BE34" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
           </div>
-          <p id="kpiHighSub" class="kpi-sub">Correlated via Splunk MCP</p>
+          <div class="kpi-foot">
+            <span id="kpiOpenSub" class="pill pill-amber">Open: 0</span>
+          </div>
         </div>
         <div class="kpi-card">
           <p class="kpi-label">Active Splunk Rules</p>
           <div class="kpi-row">
-            <span id="kpiRules" class="kpi-val">17</span>
-            <span class="pill pill-navy">Monitoring</span>
+            <span id="kpiRules" class="kpi-val cyan">17</span>
+            <svg width="78" height="24" viewBox="0 0 78 24" fill="none">
+              <polyline points="2,15 16,12 30,14 44,10 58,12 70,7 76,9" stroke="#009CEB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
           </div>
-          <p id="kpiRulesSub" class="kpi-sub">Event-driven every 5 min</p>
+          <div class="kpi-foot">
+            <span id="kpiRulesSub" class="pill pill-cyan">Event-driven */5m</span>
+          </div>
         </div>
         <div class="kpi-card">
           <p class="kpi-label">Governance</p>
           <div class="kpi-row">
-            <span id="kpiGovernance" class="kpi-val teal">Phase 1 Read-Only</span>
+            <span id="kpiGovernance" class="kpi-val green">Phase 1 Read-Only</span>
+            <svg width="64" height="24" viewBox="0 0 64 24" fill="none">
+              <polyline points="2,19 20,16 42,13 62,10" stroke="#65A637" stroke-width="2" stroke-linecap="round"/>
+            </svg>
           </div>
-          <p id="kpiModelSub" class="kpi-sub">Advisory only &bull; Zero write-back</p>
+          <div class="kpi-foot">
+            <span id="kpiModelSub" class="pill pill-green"><span class="pill-dot"></span>Zero Write-Back</span>
+          </div>
         </div>
       </div>
 
@@ -745,8 +740,8 @@
         <!-- LEFT: ACTIVE INCIDENTS QUEUE -->
         <aside class="card queue-card">
           <div class="queue-head">
-            <h2 class="queue-title">Active Incidents <span id="queueCountPill" class="pill pill-slate">0</span></h2>
-            <span id="lastRefreshedText" style="font-size:11px;color:var(--muted)">Updated just now</span>
+            <h2 class="queue-title">Active Incidents</h2>
+            <span id="queueCountText" style="font-size:12px;color:var(--muted);">(0 Open)</span>
           </div>
 
           <div class="filter-row">
@@ -754,7 +749,7 @@
             <button class="filter-btn" data-filter="CRITICAL" onclick="setIncidentFilter('CRITICAL')">Critical</button>
             <button class="filter-btn" data-filter="HIGH" onclick="setIncidentFilter('HIGH')">High</button>
             <button class="filter-btn" data-filter="OPEN" onclick="setIncidentFilter('OPEN')">Open</button>
-            <button class="filter-btn" data-filter="APPROVED" onclick="setIncidentFilter('APPROVED')">Acknowledged</button>
+            <button class="filter-btn" data-filter="APPROVED" onclick="setIncidentFilter('APPROVED')">Ack</button>
           </div>
 
           <div id="incidentList" class="incident-list"></div>
@@ -764,51 +759,87 @@
         <section class="card briefing-card" id="briefingPanel">
           <div id="briefingEmpty" class="empty-state hidden">
             <strong>No Active Incidents</strong>
-            Splunk alerts are actively monitoring all configured rules. New detections will appear here automatically.
+            Splunk alerts are actively monitoring all configured rules. New detections will stream in automatically.
           </div>
 
           <div id="briefingContent">
-            <p class="crumb">Incidents / <span id="bCrumbId">--</span></p>
             <div class="briefing-head">
               <div>
                 <h2 id="bTitle" class="briefing-title">Select an incident</h2>
                 <div class="meta-pills">
                   <span id="bSev" class="sev-badge sev-PENDING">PENDING</span>
+                  <span id="bConfidence" class="pill pill-slate">--% Confidence</span>
                   <span id="bDevice" class="pill pill-slate">Device: --</span>
-                  <span id="bConfidence" class="pill pill-green">--% confidence</span>
                   <span id="bMitre" class="pill pill-slate mono">MITRE --</span>
-                  <span id="bStatusPill" class="pill pill-sky hidden">Acknowledged</span>
+
+                  <!-- COLLAPSED BUSINESS IMPACT INFO BUTTON + POPOVER -->
+                  <div class="impact-wrap" id="impactWrap">
+                    <button type="button" class="impact-btn" id="btnImpactInfo" onclick="toggleImpactPopover(event)" aria-expanded="false">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" y1="16" x2="12" y2="12"/>
+                        <line x1="12" y1="8" x2="12.01" y2="8"/>
+                      </svg>
+                      Business Impact
+                    </button>
+                    <div id="impactPopover" class="impact-popover hidden" role="dialog" aria-label="Business Impact">
+                      <div class="impact-popover-head">
+                        <span>Business &amp; Network Impact</span>
+                        <button type="button" onclick="closeImpactPopover()" style="color:var(--muted);font-size:14px;line-height:1;">&times;</button>
+                      </div>
+                      <p id="bImpact">--</p>
+                    </div>
+                  </div>
+
+                  <span id="bStatusPill" class="pill pill-green hidden">Acknowledged</span>
                 </div>
               </div>
-              <div class="action-group" id="bActionGroup">
-                <button id="btnAck" class="btn btn-primary" onclick="updateCurrentStatus('approved')">Acknowledge</button>
+
+              <div class="action-group">
+                <button id="btnAck" class="btn btn-splunk" onclick="updateCurrentStatus('approved')">Acknowledge</button>
                 <button id="btnDismiss" class="btn btn-secondary" onclick="updateCurrentStatus('dismissed')">Dismiss</button>
               </div>
             </div>
 
-            <div class="summary-grid">
-              <div class="summary-box">
-                <h3>What Happened</h3>
-                <p id="bWhat">--</p>
+            <!-- 2-COLUMN SIDE-BY-SIDE: OBSERVED COMMANDS vs RECOMMENDED REMEDIATION COMMANDS -->
+            <div class="split-panels">
+              <div class="detail-box">
+                <div class="detail-box-head">
+                  <h3>What Happened &mdash; Observed Event &amp; Commands</h3>
+                  <button class="copy-btn" onclick="copyText('bObservedCmds', this)">Copy</button>
+                </div>
+                <p id="bWhat" class="detail-desc">--</p>
+                <pre id="bObservedCmds" class="cmd-box observed">--</pre>
               </div>
-              <div class="summary-box">
-                <h3>Business Impact</h3>
-                <p id="bImpact">--</p>
-              </div>
-              <div class="summary-box">
-                <h3>Recommended Action</h3>
-                <p id="bAction">--</p>
+
+              <div class="detail-box">
+                <div class="detail-box-head">
+                  <h3>Recommended Actions &mdash; Remediation Commands</h3>
+                  <button class="copy-btn" onclick="copyText('bRemediateCmds', this)">Copy CLI</button>
+                </div>
+                <p id="bActionSummary" class="detail-desc">--</p>
+                <pre id="bRemediateCmds" class="cmd-box remediate">--</pre>
+                <div class="panel-footer">
+                  <span style="font-size:11px;color:var(--muted);">Phase 1 Advisory &bull; Manual execution required</span>
+                  <button type="button" class="btn btn-locked btn-sm" disabled title="Disabled in Phase 1 Read-Only Mode. Automated remediation unlocks in Phase 2.">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                    Remediate (Phase 2 &mdash; Locked)
+                  </button>
+                </div>
               </div>
             </div>
 
+            <!-- SIMPLIFIED 2-TAB TECHNICAL DRAWER -->
             <div>
               <div class="drawer-tabs">
                 <div class="drawer-tab-list">
-                  <button class="drawer-tab active" data-drawer="cli" onclick="switchDrawer('cli')">CLI Remediation</button>
-                  <button class="drawer-tab" data-drawer="events" onclick="switchDrawer('events')">Splunk Events (<span id="bEventCount">0</span>)</button>
+                  <button class="drawer-tab active" data-drawer="events" onclick="switchDrawer('events')">Raw Splunk Events (<span id="bEventCount">0</span>)</button>
                   <button class="drawer-tab" data-drawer="spl" onclick="switchDrawer('spl')">SPL Query</button>
                 </div>
-                <button class="copy-btn" onclick="copyDrawerCode()" id="btnCopyCode">Copy</button>
+                <button class="copy-btn" onclick="copyText('drawerCode', this)">Copy</button>
               </div>
               <pre id="drawerCode" class="code-box">--</pre>
             </div>
@@ -817,35 +848,56 @@
       </div>
     </section>
 
-    <!-- TAB 2: AGENT COVERAGE & SPLUNK ALERT HEALTH -->
+    <!-- TAB 2: AGENT COVERAGE & SPLUNK ALERT TELEMETRY -->
     <section id="viewCoverage" class="hidden">
       <div class="page-head">
         <div>
-          <p class="crumb" style="margin:0">AI-NetSecOps SOC / Agent Coverage</p>
-          <h2 class="page-title">Detection Coverage &amp; Splunk Alert Health</h2>
+          <p class="kicker">Splunk Enterprise Security // AI-NetSecOps</p>
+          <h2 class="page-title">Detection Coverage &amp; Splunk Alert Telemetry</h2>
         </div>
         <div class="action-group">
           <button class="btn btn-secondary btn-sm" onclick="runAlertSync(true)">Preview Sync</button>
-          <button class="btn btn-primary btn-sm" onclick="runAlertSync(false)">Sync Alerts to Splunk</button>
+          <button class="btn btn-splunk btn-sm" onclick="runAlertSync(false)">Sync Alerts to Splunk</button>
         </div>
       </div>
 
-      <div id="syncBanner" class="card hidden" style="padding:14px 16px;margin-bottom:14px;">
+      <div id="syncBanner" class="card hidden" style="padding:14px 16px;margin-bottom:16px;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-          <strong id="syncStatusText" style="font-size:13px;color:var(--navy);">Syncing...</strong>
+          <strong id="syncStatusText" style="font-size:13px;color:#7DD3FC;">Syncing...</strong>
           <button class="copy-btn" onclick="document.getElementById('syncBanner').classList.add('hidden')">Close</button>
         </div>
         <pre id="syncOutput" class="code-box" style="max-height:180px;"></pre>
       </div>
 
-      <div class="summary-strip">
-        <span id="covBuiltin">17 Built-in Agents</span>
-        <span class="strip-sep">&bull;</span>
-        <span id="covDynamic">0 Dynamic Agents</span>
-        <span class="strip-sep">&bull;</span>
-        <span id="covWebhooks">0 Splunk Webhooks Received</span>
-        <span class="strip-sep">&bull;</span>
-        <span id="covModel">Model: Loading...</span>
+      <!-- TELEMETRY OVERVIEW: DOMAIN DONUT + LIVE ENGINE STATUS -->
+      <div class="telemetry-grid">
+        <div class="card telemetry-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <strong style="font-size:13.5px;color:#FFFFFF;">Alerts by Domain &bull; Telemetry Distribution</strong>
+            <span id="covTotalAlerts" style="font-size:11.5px;color:var(--muted);">0 Active</span>
+          </div>
+          <div class="donut-wrap">
+            <svg id="domainDonut" width="128" height="128" viewBox="0 0 128 128"></svg>
+            <div id="domainLegend" class="domain-legend"></div>
+          </div>
+        </div>
+
+        <div class="card telemetry-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <strong style="font-size:13.5px;color:#FFFFFF;">Live Engine Status &bull; AI Security Pipeline</strong>
+            <span class="pill pill-green"><span class="pill-dot"></span>ONLINE</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+            <span id="covModel" class="pill pill-cyan">Model: Foundation-Sec-8B-Instruct</span>
+            <span id="covBuiltin" class="pill pill-slate">17 Built-in</span>
+            <span id="covDynamic" class="pill pill-orange">0 Dynamic</span>
+            <span id="covWebhooks" class="pill pill-green">0 Webhooks Received</span>
+          </div>
+          <svg width="100%" height="58" viewBox="0 0 420 58" preserveAspectRatio="none" style="display:block;background:var(--terminal);border-radius:8px;border:1px solid #242E3D;padding:6px;">
+            <polyline points="0,38 25,35 48,42 74,28 96,36 122,30 148,14 172,40 198,29 224,33 250,22 276,37 302,30 330,19 356,36 384,27 420,31"
+              fill="none" stroke="#65A637" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
       </div>
 
       <div class="toolbar">
@@ -857,7 +909,7 @@
           <button class="filter-btn" data-domain="FTD / FMC" onclick="setDomainFilter('FTD / FMC')">Firewall (3)</button>
           <button class="filter-btn" data-domain="Identity & Talos" onclick="setDomainFilter('Identity & Talos')">Identity &amp; Talos (2)</button>
         </div>
-        <input id="agentSearch" type="text" class="search-input" placeholder="Filter agents..." oninput="renderCoverage()" />
+        <input id="agentSearch" type="text" class="search-input" placeholder="Search Agent ID, Domain, MITRE ID..." oninput="renderCoverage()" />
       </div>
 
       <div class="table-wrap">
@@ -867,7 +919,7 @@
               <th>Agent ID &amp; Name</th>
               <th>Domain</th>
               <th>MITRE ID</th>
-              <th>Splunk Schedule</th>
+              <th>Schedule</th>
               <th>Status</th>
               <th>Last Triggered</th>
               <th>Action</th>
@@ -879,7 +931,7 @@
 
       <div class="card" style="padding:18px 20px;margin-top:18px;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-          <h3 style="margin:0;font-size:14px;font-weight:800;color:var(--text);">Recent Splunk Webhook Deliveries</h3>
+          <h3 style="margin:0;font-size:14px;font-weight:800;color:#FFFFFF;">Recent Splunk Webhook Deliveries</h3>
           <button class="btn btn-secondary btn-sm" onclick="loadWebhooks()">Refresh Log</button>
         </div>
         <div id="webhookLogList" class="stack-10"></div>
@@ -890,7 +942,7 @@
     <section id="viewFactory" class="hidden">
       <div class="page-head">
         <div>
-          <p class="crumb" style="margin:0">AI-NetSecOps SOC / Agent Factory</p>
+          <p class="kicker">Dynamic Detection Synthesis // Splunk MCP Validated</p>
           <h2 class="page-title">On-the-Fly Detection Agent Factory</h2>
         </div>
       </div>
@@ -899,9 +951,9 @@
         <div class="card" style="padding:20px;">
           <div class="stack-14">
             <div>
-              <h3 style="margin:0 0 4px;font-size:15px;font-weight:800;">Synthesize New Agent</h3>
+              <h3 style="margin:0 0 4px;font-size:15px;font-weight:800;color:#FFFFFF;">Synthesize New Agent</h3>
               <p style="margin:0;font-size:12.5px;color:var(--muted);line-height:1.5;">
-                Paste a Cisco Talos advisory, CVE, or custom TTP. The factory generates a strictly read-only SPL query, validates it live against Splunk MCP, and saves a draft for review.
+                Paste a Cisco Talos advisory, CVE, or custom TTP. The factory generates a strictly read-only SPL query, validates it live via Splunk MCP, and saves a draft for review.
               </p>
             </div>
             <div class="form-row">
@@ -921,17 +973,17 @@
               </div>
               <textarea id="facText" class="text-area" rows="6" placeholder="Paste Cisco Talos threat advisory, CVE, or TTP behavior..."></textarea>
             </div>
-            <button id="btnSynthesize" class="btn btn-primary" style="width:100%;justify-content:center;padding:10px 14px;" onclick="runSynthesize()">
+            <button id="btnSynthesize" class="btn btn-splunk" style="width:100%;justify-content:center;padding:10px 14px;" onclick="runSynthesize()">
               Synthesize Agent &amp; Validate SPL via Splunk MCP
             </button>
-            <p id="facStatus" style="margin:0;font-size:12.5px;font-weight:600;color:var(--text-2);"></p>
+            <p id="facStatus" style="margin:0;font-size:12.5px;font-weight:600;color:#7DD3FC;"></p>
           </div>
         </div>
 
         <div class="card" style="padding:20px;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
             <div>
-              <h3 style="margin:0;font-size:15px;font-weight:800;">Synthesized Agents Registry</h3>
+              <h3 style="margin:0;font-size:15px;font-weight:800;color:#FFFFFF;">Synthesized Agents Registry</h3>
               <p style="margin:2px 0 0;font-size:12px;color:var(--muted);">Review validated SPL before activating and syncing to Splunk.</p>
             </div>
             <button class="btn btn-secondary btn-sm" onclick="loadDynamicAgents()">Refresh</button>
@@ -945,24 +997,32 @@
 
   <script>
     const BUILTIN_AGENTS = [
-      { id:"ST-TTP-1", domain:"Salt Typhoon", filterDomain:"Salt Typhoon", title:"On-Box Packet Capture & SPAN Eavesdropping", mitre:"T1040, T1557", agent:"CLI Intent Agent" },
-      { id:"ST-TTP-2", domain:"Salt Typhoon", filterDomain:"Salt Typhoon", title:"Cisco Guest Shell Container Abuse", mitre:"T1610, T1059.004", agent:"Defense Evasion Agent" },
-      { id:"ST-TTP-3", domain:"Salt Typhoon", filterDomain:"Salt Typhoon", title:"Unauthorized GRE Tunneling & ACL Drift", mitre:"T1572, T1562.004", agent:"Config Diff & Network Agent" },
-      { id:"ST-TTP-4", domain:"Salt Typhoon", filterDomain:"Salt Typhoon", title:"Router-to-Router Lateral Hopping", mitre:"T1021.004, T1078", agent:"Lateral Movement Agent" },
-      { id:"ST-TTP-5", domain:"Salt Typhoon", filterDomain:"Salt Typhoon", title:"Log Clearing & Telemetry Suppression", mitre:"T1070.001, T1562.001", agent:"Telemetry Integrity Agent" },
-      { id:"ST-TTP-6", domain:"Salt Typhoon", filterDomain:"Salt Typhoon", title:"Rogue Local Accounts & IOS-XR Linux SSH", mitre:"T1136.001, T1098.004", agent:"IAM & Integrity Agent" },
-      { id:"ST-TTP-7", domain:"Salt Typhoon", filterDomain:"Salt Typhoon", title:"SNMP Abuse & TACACS+ Redirection", mitre:"T1016, T1556", agent:"Protocol & Config Integrity Agent" },
-      { id:"UC-08", domain:"IP / MPLS", filterDomain:"IP / MPLS", title:"Bulk Configuration Extraction & Off-Box Transfer", mitre:"T1602.002", agent:"Config & Data Exfiltration Agent" },
-      { id:"UC-10", domain:"IP / MPLS", filterDomain:"IP / MPLS", title:"Unauthorized Management Access (Non-JumpHost)", mitre:"T1021.004", agent:"Lateral & Mgmt Access Agent" },
-      { id:"UC-11", domain:"ACI / NX-OS", filterDomain:"ACI / NX-OS", title:"ACI Contract or NX-OS ACL Weakening", mitre:"T1599", agent:"ACI / NX-OS Fabric Security Agent" },
-      { id:"UC-12", domain:"ACI / NX-OS", filterDomain:"ACI / NX-OS", title:"Unauthorized APIC REST API Modification", mitre:"T1078", agent:"ACI Unauthorized APIC API Agent" },
-      { id:"UC-13", domain:"ACI / NX-OS", filterDomain:"ACI / NX-OS", title:"Guest Shell / Bash-Shell Misuse on NX-OS", mitre:"T1609", agent:"NX-OS Guest Shell Misuse Agent" },
-      { id:"UC-18", domain:"FTD / FMC", filterDomain:"FTD / FMC", title:"FTD / DNS Command-and-Control (C2) Indicators", mitre:"T1071", agent:"FTD / FMC & Threat Intel C2 Agent" },
-      { id:"UC-19", domain:"FTD / FMC", filterDomain:"FTD / FMC", title:"VPN Authentication Anomaly (Fail -> Success)", mitre:"T1110, T1078", agent:"FTD / FMC VPN Auth Agent" },
-      { id:"UC-20", domain:"FTD / FMC", filterDomain:"FTD / FMC", title:"Firewall Connection Limit & CPU Exhaustion", mitre:"T1499.002", agent:"FTD / FMC Firewall Resilience Agent" },
-      { id:"UC-26", domain:"Identity / ISE", filterDomain:"Identity & Talos", title:"Multi-Account Auth Anomaly Across ISE/Routers", mitre:"T1110.003", agent:"Identity & Access Auth Agent" },
-      { id:"AEGIS", domain:"Aegis Talos/MISP", filterDomain:"Identity & Talos", title:"Cisco Talos -> Jio MISP Threat Feed Detection", mitre:"T1071, T1583", agent:"Aegis Threat Intel Agent" }
+      { id:"ST-TTP-1", domain:"Salt Typhoon", filterDomain:"Salt Typhoon", title:"On-Box Packet Capture & SPAN Eavesdropping", mitre:"T1040, T1557" },
+      { id:"ST-TTP-2", domain:"Salt Typhoon", filterDomain:"Salt Typhoon", title:"Cisco Guest Shell Container Abuse", mitre:"T1610, T1059.004" },
+      { id:"ST-TTP-3", domain:"Salt Typhoon", filterDomain:"Salt Typhoon", title:"Unauthorized GRE Tunneling & ACL Drift", mitre:"T1572, T1562.004" },
+      { id:"ST-TTP-4", domain:"Salt Typhoon", filterDomain:"Salt Typhoon", title:"Router-to-Router Lateral Hopping", mitre:"T1021.004, T1078" },
+      { id:"ST-TTP-5", domain:"Salt Typhoon", filterDomain:"Salt Typhoon", title:"Log Clearing & Telemetry Suppression", mitre:"T1070.001, T1562.001" },
+      { id:"ST-TTP-6", domain:"Salt Typhoon", filterDomain:"Salt Typhoon", title:"Rogue Local Accounts & IOS-XR Linux SSH", mitre:"T1136.001, T1098.004" },
+      { id:"ST-TTP-7", domain:"Salt Typhoon", filterDomain:"Salt Typhoon", title:"SNMP Abuse & TACACS+ Redirection", mitre:"T1016, T1556" },
+      { id:"UC-08", domain:"IP / MPLS", filterDomain:"IP / MPLS", title:"Bulk Configuration Extraction & Off-Box Transfer", mitre:"T1602.002" },
+      { id:"UC-10", domain:"IP / MPLS", filterDomain:"IP / MPLS", title:"Unauthorized Management Access (Non-JumpHost)", mitre:"T1021.004" },
+      { id:"UC-11", domain:"ACI / NX-OS", filterDomain:"ACI / NX-OS", title:"ACI Contract or NX-OS ACL Weakening", mitre:"T1599" },
+      { id:"UC-12", domain:"ACI / NX-OS", filterDomain:"ACI / NX-OS", title:"Unauthorized APIC REST API Modification", mitre:"T1078" },
+      { id:"UC-13", domain:"ACI / NX-OS", filterDomain:"ACI / NX-OS", title:"Guest Shell / Bash-Shell Misuse on NX-OS", mitre:"T1609" },
+      { id:"UC-18", domain:"FTD / FMC", filterDomain:"FTD / FMC", title:"FTD / DNS Command-and-Control (C2) Indicators", mitre:"T1071" },
+      { id:"UC-19", domain:"FTD / FMC", filterDomain:"FTD / FMC", title:"VPN Authentication Anomaly (Fail -> Success)", mitre:"T1110, T1078" },
+      { id:"UC-20", domain:"FTD / FMC", filterDomain:"FTD / FMC", title:"Firewall Connection Limit & CPU Exhaustion", mitre:"T1499.002" },
+      { id:"UC-26", domain:"Identity / ISE", filterDomain:"Identity & Talos", title:"Multi-Account Auth Anomaly Across ISE/Routers", mitre:"T1110.003" },
+      { id:"AEGIS", domain:"Aegis Talos/MISP", filterDomain:"Identity & Talos", title:"Cisco Talos -> Jio MISP Threat Feed Detection", mitre:"T1071, T1583" }
     ];
+
+    const DOMAIN_STYLE = {
+      "Salt Typhoon": { color: "#E20082", pill: "pill-pink" },
+      "IP / MPLS": { color: "#FF6B00", pill: "pill-orange" },
+      "ACI / NX-OS": { color: "#009CEB", pill: "pill-cyan" },
+      "FTD / FMC": { color: "#65A637", pill: "pill-green" },
+      "Identity & Talos": { color: "#8B5CF6", pill: "pill-purple" }
+    };
 
     const SEV_RANK = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
     let healthData = null;
@@ -973,7 +1033,7 @@
     let selectedAdvisoryId = null;
     let incidentFilter = "ALL";
     let domainFilter = "ALL";
-    let activeDrawer = "cli";
+    let activeDrawer = "events";
 
     function esc(s) {
       return String(s == null ? "" : s)
@@ -995,13 +1055,86 @@
       if (b) return b;
       const d = dynamicAgents.find(a => a.ttp_id === ttpId);
       if (d) return {
-        id: d.ttp_id, domain: d.domain || "Dynamic", filterDomain: "Dynamic",
-        title: d.agent_name, mitre: (d.mitre_techniques || []).join(", ") || "Custom", agent: d.agent_name
+        id: d.ttp_id, domain: d.domain || "Dynamic", filterDomain: "Identity & Talos",
+        title: d.agent_name, mitre: (d.mitre_techniques || []).join(", ") || "Custom"
       };
-      return { id: ttpId, domain: "Custom", filterDomain: "Dynamic", title: ttpId, mitre: "—", agent: ttpId };
+      return { id: ttpId, domain: "Custom", filterDomain: "Identity & Talos", title: ttpId, mitre: "—" };
     }
 
+    function formatObservedEvents(adv) {
+      const ev = adv.evidence || {};
+      const samples = Array.isArray(ev.sample_events) ? ev.sample_events : [];
+      if (!samples.length) {
+        return "# No raw user command or event lines attached to this advisory.";
+      }
+      const lines = [];
+      samples.slice(0, 6).forEach((item, idx) => {
+        if (typeof item === "string") {
+          lines.push(`$ ${item}`);
+          return;
+        }
+        const host = item.host || item.dest || item.dvc || (adv.affected_devices && adv.affected_devices[0]) || "unknown-host";
+        const user = item.user || item.src_user || item.acct || item.username || "";
+        const ts = item._time || item.timestamp || "";
+        const headerParts = [];
+        if (user) headerParts.push(`user: ${user}`);
+        if (host) headerParts.push(`host: ${host}`);
+        if (ts) headerParts.push(`time: ${ts}`);
+        if (idx === 0 || headerParts.length) {
+          lines.push(`# ${headerParts.join(" | ") || "Event " + (idx + 1)}`);
+        }
+        const cmd = item.cmd || item.command || item.cli || item.process || item.uri_path || item.query || item.action || "";
+        if (cmd) {
+          lines.push(`$ ${cmd}`);
+        } else if (item._raw) {
+          lines.push(String(item._raw).trim());
+        } else {
+          const compact = Object.entries(item)
+            .filter(([k, v]) => v !== null && v !== "" && !["host", "user", "_time"].includes(k))
+            .slice(0, 5)
+            .map(([k, v]) => `${k}=${v}`)
+            .join("  ");
+          lines.push(compact || JSON.stringify(item));
+        }
+      });
+      return lines.join("\n");
+    }
+
+    function formatRemediationCli(adv) {
+      const actions = Array.isArray(adv.recommended_phase2_actions) ? adv.recommended_phase2_actions : [];
+      if (!actions.length) {
+        return "! No CLI/API remediation commands generated for this advisory.";
+      }
+      return actions.map(a => {
+        const hdr = `! [${a.action_type || "REMEDIATE"}] Target: ${a.target_device || "affected-device"}`;
+        const cmds = Array.isArray(a.payload_or_cli) ? a.payload_or_cli.join("\n") : String(a.payload_or_cli || "");
+        return `${hdr}\n${cmds}`;
+      }).join("\n\n");
+    }
+
+    function toggleImpactPopover(e) {
+      if (e) e.stopPropagation();
+      const pop = document.getElementById("impactPopover");
+      const btn = document.getElementById("btnImpactInfo");
+      const opening = pop.classList.contains("hidden");
+      pop.classList.toggle("hidden", !opening);
+      btn.setAttribute("aria-expanded", String(opening));
+    }
+
+    function closeImpactPopover() {
+      const pop = document.getElementById("impactPopover");
+      const btn = document.getElementById("btnImpactInfo");
+      if (pop) pop.classList.add("hidden");
+      if (btn) btn.setAttribute("aria-expanded", "false");
+    }
+
+    document.addEventListener("click", (e) => {
+      const wrap = document.getElementById("impactWrap");
+      if (wrap && !wrap.contains(e.target)) closeImpactPopover();
+    });
+
     function switchTab(tab) {
+      closeImpactPopover();
       const map = { incidents: "Incidents", coverage: "Coverage", factory: "Factory" };
       Object.entries(map).forEach(([k, suffix]) => {
         document.getElementById("view" + suffix).classList.toggle("hidden", k !== tab);
@@ -1032,11 +1165,10 @@
       document.querySelectorAll(".drawer-tab").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.drawer === tab);
       });
-      renderBriefingCode();
+      renderDrawerCode();
     }
 
     function getActiveIncidents() {
-      // Latest advisory per TTP (most recent firing incident per rule), sorted by severity then recency
       const list = Object.values(latestByTtp).filter(a => !a.is_false_positive);
       list.sort((a, b) => {
         const ra = SEV_RANK[a.severity] ?? 9;
@@ -1049,13 +1181,14 @@
 
     function renderKpis() {
       const active = getActiveIncidents();
-      const crit = active.filter(a => a.severity === "CRITICAL" && a.status !== "dismissed").length;
-      const high = active.filter(a => a.severity === "HIGH" && a.status !== "dismissed").length;
-      const openCount = active.filter(a => a.status !== "dismissed").length;
+      const openList = active.filter(a => a.status !== "dismissed");
+      const crit = openList.filter(a => a.severity === "CRITICAL").length;
+      const high = openList.filter(a => a.severity === "HIGH").length;
 
       document.getElementById("kpiCritical").textContent = crit;
       document.getElementById("kpiHigh").textContent = high;
-      document.getElementById("navIncidentCount").textContent = openCount;
+      document.getElementById("kpiOpenSub").textContent = `Open: ${openList.length}`;
+      document.getElementById("navIncidentCount").textContent = openList.length;
 
       if (healthData) {
         const totalAgents = healthData.agents_loaded || 17;
@@ -1063,15 +1196,13 @@
         const whCount = (healthData.db_counts && healthData.db_counts.webhooks) || 0;
         document.getElementById("kpiRules").textContent = totalAgents;
         document.getElementById("navAgentCount").textContent = totalAgents;
-        document.getElementById("kpiRulesSub").textContent = dynCount ? `17 built-in + ${dynCount} dynamic` : "Event-driven every 5 min";
+        document.getElementById("kpiRulesSub").textContent = dynCount ? `17 built-in + ${dynCount} dynamic` : "Event-driven */5m";
         document.getElementById("kpiGovernance").textContent =
           (healthData.phase || "").includes("PHASE_1") ? "Phase 1 Read-Only" : (healthData.phase || "Phase 1 Read-Only");
-        document.getElementById("kpiModelSub").textContent = healthData.llm_model || "Advisory only";
-        document.getElementById("envBadge").textContent = healthData.environment ? "Production" : "Production";
-        document.getElementById("covBuiltin").textContent = "17 Built-in Agents";
-        document.getElementById("covDynamic").textContent = `${dynCount} Dynamic Agent${dynCount === 1 ? "" : "s"}`;
-        document.getElementById("covWebhooks").textContent = `${whCount} Splunk Webhook${whCount === 1 ? "" : "s"} Received`;
-        document.getElementById("covModel").textContent = `Model: ${healthData.llm_model || "vLLM"}`;
+        document.getElementById("covBuiltin").textContent = "17 Built-in";
+        document.getElementById("covDynamic").textContent = `${dynCount} Dynamic`;
+        document.getElementById("covWebhooks").textContent = `${whCount} Webhooks Received`;
+        document.getElementById("covModel").textContent = `Model: ${healthData.llm_model || "Foundation-Sec-8B-Instruct"}`;
       }
     }
 
@@ -1085,13 +1216,13 @@
         return a.status !== "dismissed";
       });
 
-      document.getElementById("queueCountPill").textContent = filtered.length;
+      document.getElementById("queueCountText").textContent = `(${filtered.length} Shown)`;
       const listEl = document.getElementById("incidentList");
 
       if (!filtered.length) {
         listEl.innerHTML = `<div class="empty-state" style="padding:28px 12px;">
           <strong>No matching incidents</strong>
-          Splunk alerts are actively monitoring. Try switching filters or wait for the next 5-min cycle.
+          Splunk alerts are actively monitoring. Switch filters or await the next 5-min cycle.
         </div>`;
         if (!all.length) {
           document.getElementById("briefingEmpty").classList.remove("hidden");
@@ -1108,21 +1239,16 @@
         const meta = agentMeta(a.ttp_id);
         const isSelected = a.advisory_id === selectedAdvisoryId;
         const dev = (a.affected_devices && a.affected_devices[0]) ? a.affected_devices[0] : "Multiple hosts";
-        const statusTag = a.status === "approved"
-          ? `<span class="pill pill-green" style="padding:1px 6px;font-size:10px;">Acknowledged</span>`
-          : "";
+        const ackTag = a.status === "approved" ? `<span style="color:#4ADE80;font-weight:700;">Ack</span>` : "";
         return `<button class="incident-item ${isSelected ? "active" : ""}" onclick="selectIncident('${esc(a.advisory_id)}')">
           <div class="inc-top">
-            <div class="inc-id-wrap">
-              <span class="inc-id">${esc(a.ttp_id)}</span>
-              <span class="sev-badge sev-${esc(a.severity)}">${esc(a.severity)}</span>
-            </div>
-            <span class="inc-time">${esc(relTime(a.detected_at))}</span>
+            <span class="inc-id mono">${esc(a.ttp_id)}</span>
+            <span class="sev-badge sev-${esc(a.severity)}">${esc(a.severity)}</span>
           </div>
           <p class="inc-title">${esc(meta.title)}</p>
           <div class="inc-meta">
-            <span>Host: ${esc(dev)}</span>
-            ${statusTag}
+            <span>${esc(dev)} &bull; ${esc(relTime(a.detected_at))}</span>
+            ${ackTag}
           </div>
         </button>`;
       }).join("");
@@ -1148,16 +1274,15 @@
       const ev = adv.evidence || {};
       const devices = (adv.affected_devices && adv.affected_devices.length) ? adv.affected_devices.join(", ") : "See events";
 
-      document.getElementById("bCrumbId").textContent = adv.ttp_id;
       document.getElementById("bTitle").textContent = `${adv.ttp_id}: ${meta.title}`;
-
       const sevEl = document.getElementById("bSev");
       sevEl.textContent = adv.severity || "HIGH";
       sevEl.className = `sev-badge sev-${adv.severity || "HIGH"}`;
 
+      document.getElementById("bConfidence").textContent = `${Math.round((adv.confidence || 0) * 100)}% Confidence`;
       document.getElementById("bDevice").textContent = `Device: ${devices}`;
-      document.getElementById("bConfidence").textContent = `${Math.round((adv.confidence || 0) * 100)}% confidence`;
       document.getElementById("bMitre").textContent = `MITRE ${meta.mitre}`;
+      document.getElementById("bImpact").textContent = adv.business_impact || "No business impact summary available.";
 
       const statusPill = document.getElementById("bStatusPill");
       const btnAck = document.getElementById("btnAck");
@@ -1175,31 +1300,27 @@
         btnAck.disabled = false;
         btnDismiss.disabled = true;
       } else {
-        statusPill.className = "pill pill-sky hidden";
+        statusPill.className = "pill pill-green hidden";
         btnAck.textContent = "Acknowledge";
         btnAck.disabled = false;
         btnDismiss.disabled = false;
       }
 
       document.getElementById("bWhat").textContent = adv.attacker_activity || adv.summary || "—";
-      document.getElementById("bImpact").textContent = adv.business_impact || "—";
-      document.getElementById("bAction").textContent = adv.containment_summary || "Review CLI remediation commands below.";
+      document.getElementById("bObservedCmds").textContent = formatObservedEvents(adv);
+      document.getElementById("bActionSummary").textContent = adv.containment_summary || "Execute the containment commands below via approved change control.";
+      document.getElementById("bRemediateCmds").textContent = formatRemediationCli(adv);
       document.getElementById("bEventCount").textContent = ev.matched_events || (ev.sample_events ? ev.sample_events.length : 0);
 
-      renderBriefingCode();
+      renderDrawerCode();
     }
 
-    function renderBriefingCode() {
+    function renderDrawerCode() {
       const adv = getSelectedAdvisory();
       const box = document.getElementById("drawerCode");
       if (!adv) { box.textContent = "--"; return; }
       const ev = adv.evidence || {};
-      if (activeDrawer === "cli") {
-        const actions = adv.recommended_phase2_actions || [];
-        box.textContent = actions.length
-          ? actions.map(a => `! [${a.action_type}] Target: ${a.target_device}\n` + (a.payload_or_cli || []).join("\n")).join("\n\n")
-          : "# No CLI remediation commands generated for this advisory.";
-      } else if (activeDrawer === "events") {
+      if (activeDrawer === "events") {
         box.textContent = JSON.stringify({
           trigger_source: ev.trigger_source || "splunk_webhook",
           splunk_sid: ev.splunk_sid || null,
@@ -1213,17 +1334,18 @@
       }
     }
 
-    async function copyDrawerCode() {
-      const text = document.getElementById("drawerCode").textContent || "";
+    async function copyText(elementId, btn) {
+      const text = document.getElementById(elementId)?.textContent || "";
       try {
         await navigator.clipboard.writeText(text);
-        const btn = document.getElementById("btnCopyCode");
+        const orig = btn.textContent;
         btn.textContent = "Copied";
-        setTimeout(() => { btn.textContent = "Copy"; }, 1400);
+        setTimeout(() => { btn.textContent = orig; }, 1300);
       } catch (_) {}
     }
 
     function selectIncident(advisoryId) {
+      closeImpactPopover();
       selectedAdvisoryId = advisoryId;
       renderIncidents();
     }
@@ -1256,14 +1378,58 @@
       }
     }
 
-    /* TAB 2: COVERAGE */
+    /* TAB 2: DOMAIN DONUT + COVERAGE TABLE */
+    function renderDomainDonut() {
+      const domains = ["Salt Typhoon", "IP / MPLS", "ACI / NX-OS", "FTD / FMC", "Identity & Talos"];
+      const counts = {};
+      domains.forEach(d => { counts[d] = 0; });
+      const active = getActiveIncidents().filter(a => a.status !== "dismissed");
+      active.forEach(a => {
+        const meta = agentMeta(a.ttp_id);
+        const key = domains.includes(meta.filterDomain) ? meta.filterDomain : "Identity & Talos";
+        counts[key] += 1;
+      });
+      const total = active.length;
+      document.getElementById("covTotalAlerts").textContent = `${total} Firing`;
+
+      const svg = document.getElementById("domainDonut");
+      const r = 46, cx = 64, cy = 64, circ = 2 * Math.PI * r;
+      let offset = 0;
+      let segs = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#253040" stroke-width="14"/>`;
+      if (total > 0) {
+        domains.forEach(d => {
+          const val = counts[d];
+          if (!val) return;
+          const frac = val / total;
+          const dash = frac * circ;
+          segs += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${DOMAIN_STYLE[d].color}" stroke-width="14" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})"/>`;
+          offset += dash;
+        });
+      }
+      segs += `<text x="${cx}" y="${cy - 2}" text-anchor="middle" fill="#FFFFFF" font-size="22" font-weight="800">${total}</text>`;
+      segs += `<text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#8B9BB4" font-size="10" font-weight="600">Active Alerts</text>`;
+      svg.innerHTML = segs;
+
+      document.getElementById("domainLegend").innerHTML = domains.map(d => {
+        const pct = total ? Math.round((counts[d] / total) * 100) : 0;
+        const col = DOMAIN_STYLE[d].color;
+        return `<div class="legend-row">
+          <span style="width:8px;height:8px;border-radius:50%;background:${col};flex-shrink:0;"></span>
+          <span style="width:115px;">${esc(d)}</span>
+          <span class="mono" style="width:34px;text-align:right;color:#FFFFFF;font-weight:700;">${counts[d]}</span>
+          <div class="legend-bar-bg"><div class="legend-bar-fg" style="width:${pct}%;background:${col};"></div></div>
+        </div>`;
+      }).join("");
+    }
+
     function renderCoverage() {
+      renderDomainDonut();
       const q = (document.getElementById("agentSearch").value || "").trim().toLowerCase();
       const rows = [
         ...BUILTIN_AGENTS,
         ...dynamicAgents.filter(d => d.status === "active").map(d => ({
-          id: d.ttp_id, domain: d.domain || "Dynamic", filterDomain: "Dynamic",
-          title: d.agent_name, mitre: (d.mitre_techniques || []).join(", ") || "Custom", agent: d.agent_name
+          id: d.ttp_id, domain: d.domain || "Dynamic", filterDomain: "Identity & Talos",
+          title: d.agent_name, mitre: (d.mitre_techniques || []).join(", ") || "Custom"
         }))
       ].filter(a => {
         if (domainFilter !== "ALL" && a.filterDomain !== domainFilter) return false;
@@ -1280,16 +1446,17 @@
       tbody.innerHTML = rows.map(a => {
         const adv = latestByTtp[a.id];
         const firing = adv && !adv.is_false_positive && adv.status !== "dismissed";
+        const domPill = (DOMAIN_STYLE[a.filterDomain] || { pill: "pill-slate" }).pill;
         const statusHtml = firing
-          ? `<span class="pill ${adv.severity === "CRITICAL" ? "pill-red" : "pill-amber"}"><span class="pill-dot"></span>Alert Firing (${esc(adv.severity)})</span>`
+          ? `<span class="pill ${adv.severity === "CRITICAL" ? "pill-red" : "pill-amber"}"><span class="pill-dot"></span>Alert Firing</span>`
           : `<span class="pill pill-green"><span class="pill-dot"></span>Monitoring</span>`;
         const lastTime = adv ? relTime(adv.detected_at) : "No alerts";
         const actionHtml = firing
           ? `<button class="link-btn" onclick="openIncidentForTtp('${esc(a.id)}')">View Incident &rarr;</button>`
           : `<span style="color:var(--muted-2);font-size:12px;">Clean</span>`;
         return `<tr>
-          <td><strong style="color:var(--navy);">${esc(a.id)}</strong> &bull; ${esc(a.title)}</td>
-          <td>${esc(a.domain)}</td>
+          <td><strong style="color:#FFFFFF;">${esc(a.id)}</strong> &bull; ${esc(a.title)}</td>
+          <td><span class="pill ${domPill}">${esc(a.domain)}</span></td>
           <td class="mono" style="font-size:12px;">${esc(a.mitre)}</td>
           <td class="mono" style="font-size:12px;">*/5 min</td>
           <td>${statusHtml}</td>
@@ -1330,9 +1497,9 @@
         }
         el.innerHTML = webhooks.map(w => {
           const pillCls = w.state === "completed" ? "pill-green" : w.state === "error" ? "pill-red" : "pill-amber";
-          return `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:12.5px;">
+          return `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--terminal);font-size:12.5px;">
             <div>
-              <strong style="color:var(--navy);">${esc(w.ttp_id)}</strong>
+              <strong style="color:#7DD3FC;">${esc(w.ttp_id)}</strong>
               <span class="mono" style="font-size:11.5px;color:var(--muted);margin-left:6px;">${esc(w.search_name || w.event_id)}</span>
               <div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(relTime(w.received_at))} &bull; SID: ${esc(w.splunk_sid || "—")}</div>
             </div>
@@ -1359,20 +1526,16 @@
         return;
       }
       el.innerHTML = dynamicAgents.map(d => {
-        const valPill = d.spl_validated
-          ? `<span class="pill pill-green">SPL Validated</span>`
-          : `<span class="pill pill-amber">Review SPL</span>`;
-        const stPill = d.status === "active"
-          ? `<span class="pill pill-sky">Active</span>`
-          : `<span class="pill pill-slate">Draft</span>`;
+        const valPill = d.spl_validated ? `<span class="pill pill-green">SPL Validated</span>` : `<span class="pill pill-amber">Review SPL</span>`;
+        const stPill = d.status === "active" ? `<span class="pill pill-cyan">Active</span>` : `<span class="pill pill-slate">Draft</span>`;
         const actionBtn = d.status !== "active"
-          ? `<button class="btn btn-emerald btn-sm" onclick="activateDynamic('${esc(d.ttp_id)}')">Approve &amp; Activate</button>`
+          ? `<button class="btn btn-splunk btn-sm" onclick="activateDynamic('${esc(d.ttp_id)}')">Approve &amp; Activate</button>`
           : `<button class="btn btn-secondary btn-sm" onclick="openIncidentForTtp('${esc(d.ttp_id)}')">View in SOC</button>`;
-        return `<div style="border:1px solid var(--border);border-radius:10px;padding:14px;" class="stack-10">
+        return `<div style="border:1px solid var(--border);border-radius:10px;padding:14px;background:rgba(12,16,22,0.7);" class="stack-10">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
             <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-              <span class="pill pill-navy">${esc(d.ttp_id)}</span>
-              <strong style="font-size:13px;">${esc(d.agent_name)}</strong>
+              <span class="pill pill-pink">${esc(d.ttp_id)}</span>
+              <strong style="font-size:13px;color:#FFFFFF;">${esc(d.agent_name)}</strong>
               ${stPill} ${valPill}
             </div>
             ${actionBtn}
@@ -1424,7 +1587,11 @@
       await refreshAll(false);
     }
 
-    /* LIVE DATA POLLING */
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clockPill").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
     async function refreshAll(showSpin) {
       const liveText = document.getElementById("liveStatusText");
       if (showSpin) liveText.textContent = "Refreshing...";
@@ -1447,16 +1614,15 @@
         renderIncidents();
         renderCoverage();
         renderDynamicRegistry();
-
-        const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        liveText.textContent = "Splunk Live";
-        document.getElementById("lastRefreshedText").textContent = `Updated ${nowStr}`;
+        liveText.textContent = "Splunk MCP Live";
       } catch (e) {
         liveText.textContent = "Reconnecting...";
       }
     }
 
     window.addEventListener("DOMContentLoaded", () => {
+      updateClock();
+      setInterval(updateClock, 1000);
       refreshAll(false);
       setInterval(() => refreshAll(false), 15000);
     });
