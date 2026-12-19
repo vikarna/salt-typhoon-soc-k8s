@@ -5,6 +5,20 @@ from typing import List, Dict, Any, Optional, Tuple
 from app.models import AgentAdvisory, AgentRunStatus, EvidenceSummary, SplunkWebhookPayload, utc_now_iso
 
 
+def _compact_for_llm(obj: Any, max_list_items: int = 6, max_str_len: int = 380) -> Any:
+    """Compact large Splunk rows/arrays (e.g. values(_raw) with 200+ lines) so vLLM context is never exceeded."""
+    if isinstance(obj, str):
+        return obj if len(obj) <= max_str_len else obj[:max_str_len] + "... [truncated]"
+    if isinstance(obj, list):
+        compacted = [_compact_for_llm(item, max_list_items, max_str_len) for item in obj[:max_list_items]]
+        if len(obj) > max_list_items:
+            compacted.append(f"... (+{len(obj) - max_list_items} more items)")
+        return compacted
+    if isinstance(obj, dict):
+        return {k: _compact_for_llm(v, max_list_items, max_str_len) for k, v in list(obj.items())[:25]}
+    return obj
+
+
 class BaseSaltTyphoonAgent:
     ttp_id: str = ""
     agent_name: str = ""
@@ -38,16 +52,21 @@ class BaseSaltTyphoonAgent:
             enrichment = {"enrichment_warning": str(exc)}
 
         query_ms = int((time.monotonic() - t0) * 1000)
+        compacted_events = _compact_for_llm(events[:10])
+        compacted_enrichment = _compact_for_llm(enrichment)
         payload = json.dumps(
             {
                 "trigger_source": trigger_source,
                 "splunk_sid": splunk_sid,
-                "candidate_events": events[:20],
-                "enrichment": enrichment,
+                "matched_event_count": len(events),
+                "candidate_events": compacted_events,
+                "enrichment": compacted_enrichment,
             },
             indent=2,
             default=str,
         )
+        if len(payload) > 7500:
+            payload = payload[:7500] + "\n... [truncated to fit LLM context window]"
         advisory, _ = self.llm.analyze(
             system_prompt=self.system_prompt,
             user_payload=payload,

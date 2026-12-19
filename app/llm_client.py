@@ -1,10 +1,23 @@
 import json
 import re
 import time
-from typing import List, Tuple
+from typing import Dict, List, Tuple
 import boto3
 from openai import OpenAI
-from app.models import AgentAdvisory
+from app.models import AgentAdvisory, Phase2Action
+
+
+_PLACEHOLDER_PATTERNS = (
+    "exact cisco ios",
+    "exact device",
+    "cli_rollback | ise_revoke",
+    "exact host/device names",
+    "exact usernames observed",
+    "cisco ise api commands",
+    "placeholder",
+    "<device>",
+    "<target_device>",
+)
 
 
 def _extract_json_object(raw: str) -> str:
@@ -19,39 +32,392 @@ def _extract_json_object(raw: str) -> str:
     return m.group(0) if m else s
 
 
+def _is_placeholder(text: str) -> bool:
+    low = (text or "").strip().lower()
+    if not low or len(low) < 2:
+        return True
+    if "|" in low and ("cli_rollback" in low or "ise_revoke" in low or "acl_block" in low):
+        return True
+    return any(p in low for p in _PLACEHOLDER_PATTERNS)
+
+
+def _extract_telemetry_entities(user_payload: str) -> Tuple[List[str], List[str]]:
+    hosts: List[str] = []
+    users: List[str] = []
+    try:
+        data = json.loads(user_payload)
+        events = data.get("candidate_events") or []
+        for ev in events:
+            if not isinstance(ev, dict):
+                continue
+            for k in ("host", "dest", "dvc", "NetworkDeviceName", "device"):
+                v = ev.get(k)
+                if isinstance(v, str) and v.strip() and v.strip() not in hosts:
+                    hosts.append(v.strip())
+            for k in ("user", "users", "src_user", "UserName", "acct", "username"):
+                v = ev.get(k)
+                if isinstance(v, list):
+                    for item in v:
+                        if isinstance(item, str) and item.strip() and item.strip() not in users:
+                            users.append(item.strip())
+                elif isinstance(v, str) and v.strip():
+                    for part in v.split(","):
+                        p = part.strip()
+                        if p and p not in users:
+                            users.append(p)
+    except Exception:
+        pass
+    return hosts[:5], users[:5]
+
+
+def _default_remediation_actions(ttp_id: str, devices: List[str], users: List[str]) -> List[Phase2Action]:
+    dev = devices[0] if devices else "affected-router"
+    usr = users[0] if users else "suspect_user"
+    tid = (ttp_id or "").upper()
+
+    templates: Dict[str, List[Phase2Action]] = {
+        "ST-TTP-1": [
+            Phase2Action(
+                target_device=dev,
+                action_type="CLI_ROLLBACK",
+                payload_or_cli=[
+                    "configure terminal",
+                    "no monitor capture TAC_CAP",
+                    "no monitor session 1",
+                    "end",
+                    "write memory",
+                ],
+                requires_human_approval=True,
+            ),
+            Phase2Action(
+                target_device="cisco-ise-pan",
+                action_type="ISE_REVOKE",
+                payload_or_cli=[
+                    f"! Cisco ISE ERS: Suspend user '{usr}' & terminate active TACACS+ sessions",
+                    f"PUT /ers/config/internaluser/name/{usr}  {{\"InternalUser\": {{\"enabled\": false}}}}",
+                ],
+                requires_human_approval=True,
+            ),
+        ],
+        "ST-TTP-2": [
+            Phase2Action(
+                target_device=dev,
+                action_type="CLI_ROLLBACK",
+                payload_or_cli=[
+                    "guestshell disable",
+                    "guestshell destroy",
+                    "configure terminal",
+                    "no iox",
+                    "end",
+                    "write memory",
+                ],
+                requires_human_approval=True,
+            ),
+        ],
+        "ST-TTP-3": [
+            Phase2Action(
+                target_device=dev,
+                action_type="CLI_ROLLBACK",
+                payload_or_cli=[
+                    "configure terminal",
+                    "no interface Tunnel100",
+                    "ip access-list extended VTY-MGMT-ACL",
+                    " deny ip any any log",
+                    "end",
+                    "write memory",
+                ],
+                requires_human_approval=True,
+            ),
+        ],
+        "ST-TTP-4": [
+            Phase2Action(
+                target_device=dev,
+                action_type="ACL_BLOCK",
+                payload_or_cli=[
+                    "configure terminal",
+                    "line vty 0 15",
+                    " access-class NMS_JUMPHOST_ONLY in",
+                    "end",
+                    f"clear line vty all  ! Terminate lateral SSH sessions for {usr}",
+                ],
+                requires_human_approval=True,
+            ),
+        ],
+        "ST-TTP-5": [
+            Phase2Action(
+                target_device=dev,
+                action_type="LOGGING_RESTORE",
+                payload_or_cli=[
+                    "configure terminal",
+                    "logging buffered 65536 informational",
+                    "logging host <SIEM_SYSLOG_IP> transport udp port 1514",
+                    "archive",
+                    " log config",
+                    "  logging enable",
+                    "  notify syslog contenttype plaintext",
+                    "end",
+                    "write memory",
+                ],
+                requires_human_approval=True,
+            ),
+        ],
+        "ST-TTP-6": [
+            Phase2Action(
+                target_device=dev,
+                action_type="CLI_ROLLBACK",
+                payload_or_cli=[
+                    "configure terminal",
+                    f"no username {usr}",
+                    "aaa authentication login default group tacacs+ local",
+                    "end",
+                    "write memory",
+                ],
+                requires_human_approval=True,
+            ),
+        ],
+        "ST-TTP-7": [
+            Phase2Action(
+                target_device=dev,
+                action_type="CLI_ROLLBACK",
+                payload_or_cli=[
+                    "configure terminal",
+                    "no snmp-server community public",
+                    "no snmp-server community private",
+                    "aaa group server tacacs+ ISE_TACACS",
+                    " server name ISE_PRIMARY",
+                    "end",
+                    "write memory",
+                ],
+                requires_human_approval=True,
+            ),
+        ],
+        "UC-08": [
+            Phase2Action(
+                target_device=dev,
+                action_type="ACL_BLOCK",
+                payload_or_cli=[
+                    "configure terminal",
+                    "ip access-list extended MGMT_EGRESS_GUARD",
+                    " deny udp any any eq 69 log  ! Block unauthorized TFTP config exfil",
+                    " deny tcp any any eq 830 log ! Restrict NETCONF to approved NMS only",
+                    " permit ip any any",
+                    "end",
+                    "delete /force flash:running-config-dump.txt",
+                ],
+                requires_human_approval=True,
+            ),
+            Phase2Action(
+                target_device="cisco-ise-pan",
+                action_type="ISE_REVOKE",
+                payload_or_cli=[
+                    f"! Cisco ISE ERS: Restrict '{usr}' command set (remove copy/show running-config)",
+                    f"PUT /ers/config/internaluser/name/{usr}  {{\"InternalUser\": {{\"enabled\": false}}}}",
+                ],
+                requires_human_approval=True,
+            ),
+        ],
+        "UC-10": [
+            Phase2Action(
+                target_device=dev,
+                action_type="ACL_BLOCK",
+                payload_or_cli=[
+                    "configure terminal",
+                    "ip access-list standard VTY_JUMPHOST_ONLY",
+                    " permit <APPROVED_NMS_SUBNET>",
+                    " deny any log",
+                    "line vty 0 15",
+                    " access-class VTY_JUMPHOST_ONLY in",
+                    "end",
+                ],
+                requires_human_approval=True,
+            ),
+        ],
+        "UC-11": [
+            Phase2Action(
+                target_device=dev,
+                action_type="CLI_ROLLBACK",
+                payload_or_cli=[
+                    "configure terminal",
+                    "no ip access-list extended PERMIT_ANY_TEMP",
+                    "! Rollback weakened NX-OS ACL / ACI contract via APIC snapshot",
+                    "end",
+                    "copy running-config startup-config",
+                ],
+                requires_human_approval=True,
+            ),
+        ],
+        "UC-12": [
+            Phase2Action(
+                target_device=dev,
+                action_type="ISE_REVOKE",
+                payload_or_cli=[
+                    f"! Cisco APIC: Revoke REST API token/account for '{usr}' and rollback MO config",
+                    "POST /api/node/mo/uni/fabric/configimp-rollback.json",
+                ],
+                requires_human_approval=True,
+            ),
+        ],
+        "UC-13": [
+            Phase2Action(
+                target_device=dev,
+                action_type="CLI_ROLLBACK",
+                payload_or_cli=[
+                    "configure terminal",
+                    "no feature bash-shell",
+                    "guestshell disable",
+                    "guestshell destroy",
+                    "end",
+                    "copy running-config startup-config",
+                ],
+                requires_human_approval=True,
+            ),
+        ],
+        "UC-18": [
+            Phase2Action(
+                target_device=dev,
+                action_type="ACL_BLOCK",
+                payload_or_cli=[
+                    "! Cisco FMC / FTD: Add C2 IOC IP/Domain to Security Intelligence Block List",
+                    "POST /api/fmc_config/v1/domain/default/object/networkgroups/C2_BLOCKLIST",
+                ],
+                requires_human_approval=True,
+            ),
+        ],
+        "UC-19": [
+            Phase2Action(
+                target_device=dev,
+                action_type="ISE_REVOKE",
+                payload_or_cli=[
+                    f"! Terminate active VPN session & force MFA password reset for '{usr}'",
+                    f"vpn-sessiondb logoff name {usr} noconfirm",
+                    f"PUT /ers/config/internaluser/name/{usr}  {{\"InternalUser\": {{\"enabled\": false}}}}",
+                ],
+                requires_human_approval=True,
+            ),
+        ],
+        "UC-20": [
+            Phase2Action(
+                target_device=dev,
+                action_type="ACL_BLOCK",
+                payload_or_cli=[
+                    "configure terminal",
+                    "policy-map global_policy",
+                    " class inspection_default",
+                    "  set connection conn-max 5000 embryonic-conn-max 500",
+                    "end",
+                ],
+                requires_human_approval=True,
+            ),
+        ],
+        "UC-26": [
+            Phase2Action(
+                target_device="cisco-ise-pan",
+                action_type="ISE_REVOKE",
+                payload_or_cli=[
+                    f"! Quarantine offending source via Cisco ISE ANC & lock targeted account '{usr}'",
+                    "PUT /ers/config/ancendpoint/apply  {\"OperationAdditionalData\": {\"additionalData\": [{\"name\": \"policyName\", \"value\": \"Quarantine\"}]}}",
+                ],
+                requires_human_approval=True,
+            ),
+        ],
+    }
+
+    if tid in templates:
+        return templates[tid]
+
+    return [
+        Phase2Action(
+            target_device=dev,
+            action_type="ACL_BLOCK",
+            payload_or_cli=[
+                f"! Isolate affected device '{dev}' and review active sessions for '{usr}'",
+                "show users",
+                "show logging last 50",
+                "show archive config differences",
+            ],
+            requires_human_approval=True,
+        ),
+    ]
+
+
+def _sanitize_advisory(adv: AgentAdvisory, ttp_id: str, user_payload: str) -> AgentAdvisory:
+    tel_hosts, tel_users = _extract_telemetry_entities(user_payload)
+
+    clean_devices = [d for d in (adv.affected_devices or []) if not _is_placeholder(d)]
+    if not clean_devices and tel_hosts:
+        clean_devices = tel_hosts
+    adv.affected_devices = clean_devices
+
+    clean_users = [u for u in (adv.invoking_users or []) if not _is_placeholder(u)]
+    if not clean_users and tel_users:
+        clean_users = tel_users
+    adv.invoking_users = clean_users
+
+    valid_actions: List[Phase2Action] = []
+    for act in adv.recommended_phase2_actions or []:
+        act_type = (act.action_type or "").strip()
+        target = (act.target_device or "").strip()
+        cmds = [c.strip() for c in (act.payload_or_cli or []) if isinstance(c, str) and not _is_placeholder(c)]
+        if _is_placeholder(act_type) or not cmds:
+            continue
+        if _is_placeholder(target):
+            target = clean_devices[0] if clean_devices else "affected-device"
+        valid_actions.append(
+            Phase2Action(
+                target_device=target,
+                action_type=act_type.split("|")[0].strip(),
+                payload_or_cli=cmds,
+                requires_human_approval=True,
+            )
+        )
+
+    if not valid_actions:
+        valid_actions = _default_remediation_actions(ttp_id, clean_devices, clean_users)
+
+    adv.recommended_phase2_actions = valid_actions
+    return adv
+
+
 def _build_prompt(user_payload: str, ttp_id: str, agent_name: str, mitre: List[str]) -> str:
-    schema_hint = {
+    example_json = {
         "ttp_id": ttp_id,
         "agent_name": agent_name,
-        "severity": "CRITICAL | HIGH | MEDIUM | LOW",
-        "confidence": 0.96,
+        "severity": "CRITICAL",
+        "confidence": 0.95,
         "is_false_positive": False,
         "false_positive_reason": None,
-        "summary": "1-sentence headline summary grounded strictly in observed Splunk logs",
-        "attacker_activity": "2-sentence clear description of what the attacker executed based on observed logs",
-        "business_impact": "1-2 sentence network/carrier risk and operational impact",
-        "detection_narrative": "1-2 sentence explanation of how the agent correlated the Splunk trigger and enrichment traces",
-        "containment_summary": "1-2 sentence plain-English remediation plan for Phase 2 human approval",
+        "summary": "Unauthorized router configuration dump detected on core PE router.",
+        "attacker_activity": "Account ops_tmp ran show running-config and copy running-config tftp://198.51.100.10/cfg on 10.58.3.57.",
+        "business_impact": "Exposes BGP peering credentials, TACACS+ keys, and core routing topology.",
+        "detection_narrative": "Correlated Cisco ISE TACACS+ command accounting with non-NMS egress flow telemetry.",
+        "containment_summary": "Block unauthorized TFTP/NETCONF egress on the router and revoke the invoking account in Cisco ISE.",
         "mitre_techniques": mitre,
-        "affected_devices": ["exact host/device names observed in Splunk telemetry"],
-        "invoking_users": ["exact usernames observed in Splunk telemetry"],
+        "affected_devices": ["10.58.3.57"],
+        "invoking_users": ["ops_tmp"],
         "recommended_phase2_actions": [
             {
-                "target_device": "exact device name",
-                "action_type": "CLI_ROLLBACK | ISE_REVOKE | ACL_BLOCK | LOGGING_RESTORE",
-                "payload_or_cli": ["exact Cisco IOS/IOS-XR CLI or Cisco ISE API commands"],
+                "target_device": "10.58.3.57",
+                "action_type": "CLI_ROLLBACK",
+                "payload_or_cli": [
+                    "configure terminal",
+                    "no monitor capture CAP1",
+                    "end",
+                    "write memory",
+                ],
                 "requires_human_approval": True,
             }
         ],
     }
     return (
-        f"You are analyzing LIVE Splunk telemetry retrieved via Splunk MCP for Salt Typhoon {ttp_id} ({agent_name}, MITRE {mitre}).\n"
-        f"Rules:\n"
-        f"1. Ground every host, IP, port, command, and user strictly in the telemetry below.\n"
-        f"2. If telemetry indicates authorized maintenance, set is_false_positive=true and explain.\n"
-        f"3. Every recommended_phase2_actions item MUST have requires_human_approval=true (Phase 1 is strictly read-only advisory).\n"
-        f"4. Return ONLY valid JSON matching this schema (no markdown fences, no commentary):\n"
-        f"{json.dumps(schema_hint, indent=2)}\n\n"
+        f"You are analyzing LIVE Splunk telemetry retrieved via Splunk MCP for {ttp_id} ({agent_name}, MITRE {mitre}).\n"
+        f"Strict Rules:\n"
+        f"1. Replace ALL values in the example below with real hosts, IPs, ports, commands, and users from the LIVE SPLUNK TELEMETRY.\n"
+        f"2. For action_type, pick ONE single value from: CLI_ROLLBACK, ISE_REVOKE, ACL_BLOCK, LOGGING_RESTORE (never output pipe-separated lists).\n"
+        f"3. For payload_or_cli, output concrete, runnable Cisco IOS/IOS-XR CLI or Cisco ISE ERS API commands tailored to the observed device and user. NEVER output generic descriptions or placeholders.\n"
+        f"4. Every recommended_phase2_actions item MUST have requires_human_approval=true (Phase 1 is strictly read-only advisory).\n"
+        f"5. If telemetry indicates authorized maintenance, set is_false_positive=true and explain.\n"
+        f"6. Return ONLY valid JSON matching this format (no markdown fences, no commentary):\n"
+        f"{json.dumps(example_json, indent=2)}\n\n"
         f"LIVE SPLUNK TELEMETRY & CORRELATED TRACES:\n{user_payload}"
     )
 
@@ -87,8 +453,7 @@ class BedrockLLMClient:
                 adv.mitre_techniques = mitre
                 adv.llm_model = self.model
                 adv.llm_latency_ms = latency_ms
-                for act in adv.recommended_phase2_actions:
-                    act.requires_human_approval = True
+                adv = _sanitize_advisory(adv, ttp_id, user_payload)
                 return adv, latency_ms
             except Exception as exc:
                 last_exc = exc
@@ -130,8 +495,7 @@ class VLLMClient:
                 adv.mitre_techniques = mitre
                 adv.llm_model = self.model
                 adv.llm_latency_ms = latency_ms
-                for act in adv.recommended_phase2_actions:
-                    act.requires_human_approval = True
+                adv = _sanitize_advisory(adv, ttp_id, user_payload)
                 return adv, latency_ms
             except Exception as exc:
                 last_exc = exc

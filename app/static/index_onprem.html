@@ -657,6 +657,9 @@
         <button id="navIncidents" class="nav-tab active" onclick="switchTab('incidents')">
           Incidents <span id="navIncidentCount" class="nav-count">0</span>
         </button>
+        <button id="navHistory" class="nav-tab" onclick="switchTab('history')">
+          Incident History <span id="navHistoryCount" class="nav-count">0</span>
+        </button>
         <button id="navCoverage" class="nav-tab" onclick="switchTab('coverage')">
           Agent Coverage <span id="navAgentCount" class="nav-count">17</span>
         </button>
@@ -750,6 +753,7 @@
             <button class="filter-btn" data-filter="HIGH" onclick="setIncidentFilter('HIGH')">High</button>
             <button class="filter-btn" data-filter="OPEN" onclick="setIncidentFilter('OPEN')">Open</button>
             <button class="filter-btn" data-filter="APPROVED" onclick="setIncidentFilter('APPROVED')">Ack</button>
+            <button class="filter-btn" data-filter="DISMISSED" onclick="setIncidentFilter('DISMISSED')">Dismissed</button>
           </div>
 
           <div id="incidentList" class="incident-list"></div>
@@ -848,7 +852,48 @@
       </div>
     </section>
 
-    <!-- TAB 2: AGENT COVERAGE & SPLUNK ALERT TELEMETRY -->
+    <!-- TAB 2: INCIDENT HISTORY (ALL STORED PAST INCIDENTS) -->
+    <section id="viewHistory" class="hidden">
+      <div class="page-head">
+        <div>
+          <p class="kicker">Durable SQLite Audit Trail // All Past &amp; Current Detections</p>
+          <h2 class="page-title">Stored Incident History</h2>
+        </div>
+        <div class="action-group">
+          <span id="historyTotalPill" class="pill pill-cyan">0 Stored Advisories</span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="filter-row" style="margin:0;" id="historyFilterRow">
+          <button class="filter-btn active" data-hfilter="ALL" onclick="setHistoryFilter('ALL')">All Stored</button>
+          <button class="filter-btn" data-hfilter="open" onclick="setHistoryFilter('open')">Open</button>
+          <button class="filter-btn" data-hfilter="approved" onclick="setHistoryFilter('approved')">Acknowledged</button>
+          <button class="filter-btn" data-hfilter="dismissed" onclick="setHistoryFilter('dismissed')">Dismissed</button>
+          <button class="filter-btn" data-hfilter="fp" onclick="setHistoryFilter('fp')">False Positive</button>
+        </div>
+        <input id="historySearch" type="text" class="search-input" placeholder="Search Advisory ID, TTP, Device, User, Summary..." oninput="renderHistory()" />
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Detected At</th>
+              <th>TTP &amp; Incident</th>
+              <th>Severity</th>
+              <th>Affected Devices</th>
+              <th>Users</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: AGENT COVERAGE & SPLUNK ALERT TELEMETRY -->
     <section id="viewCoverage" class="hidden">
       <div class="page-head">
         <div>
@@ -1032,6 +1077,7 @@
     let webhooks = [];
     let selectedAdvisoryId = null;
     let incidentFilter = "ALL";
+    let historyFilter = "ALL";
     let domainFilter = "ALL";
     let activeDrawer = "events";
 
@@ -1061,6 +1107,57 @@
       return { id: ttpId, domain: "Custom", filterDomain: "Identity & Talos", title: ttpId, mitre: "—" };
     }
 
+    function isPlaceholderText(str) {
+      const low = String(str || "").trim().toLowerCase();
+      if (!low || low.length < 2) return true;
+      if (low.includes("|") && (low.includes("cli_rollback") || low.includes("ise_revoke") || low.includes("acl_block"))) return true;
+      return [
+        "exact cisco ios", "exact device", "cli_rollback | ise_revoke",
+        "exact host/device names", "exact usernames observed", "cisco ise api commands"
+      ].some(p => low.includes(p));
+    }
+
+    function extractBestDeviceAndUser(adv) {
+      const ev = adv.evidence || {};
+      const samples = Array.isArray(ev.sample_events) ? ev.sample_events : [];
+      let dev = (adv.affected_devices || []).find(d => !isPlaceholderText(d)) || "";
+      let usr = (adv.invoking_users || []).find(u => !isPlaceholderText(u)) || "";
+      for (const item of samples) {
+        if (item && typeof item === "object") {
+          if (!dev) dev = item.host || item.dest || item.dvc || item.NetworkDeviceName || "";
+          if (!usr) {
+            const u = item.user || item.users || item.UserName || item.src_user || "";
+            usr = Array.isArray(u) ? (u[0] || "") : String(u).split(",")[0].trim();
+          }
+        }
+      }
+      return { dev: dev || "affected-router", usr: usr || "suspect_user" };
+    }
+
+    function fallbackRemediationCli(adv) {
+      const { dev, usr } = extractBestDeviceAndUser(adv);
+      const tid = String(adv.ttp_id || "").toUpperCase();
+      const map = {
+        "ST-TTP-1": `! [CLI_ROLLBACK] Target: ${dev}\nconfigure terminal\nno monitor capture TAC_CAP\nno monitor session 1\nend\nwrite memory\n\n! [ISE_REVOKE] Target: cisco-ise-pan\n! Suspend user '${usr}' & terminate active TACACS+ sessions\nPUT /ers/config/internaluser/name/${usr}  {"InternalUser": {"enabled": false}}`,
+        "ST-TTP-2": `! [CLI_ROLLBACK] Target: ${dev}\nguestshell disable\nguestshell destroy\nconfigure terminal\nno iox\nend\nwrite memory`,
+        "ST-TTP-3": `! [CLI_ROLLBACK] Target: ${dev}\nconfigure terminal\nno interface Tunnel100\nip access-list extended VTY-MGMT-ACL\n deny ip any any log\nend\nwrite memory`,
+        "ST-TTP-4": `! [ACL_BLOCK] Target: ${dev}\nconfigure terminal\nline vty 0 15\n access-class NMS_JUMPHOST_ONLY in\nend\nclear line vty all  ! Terminate lateral SSH sessions for ${usr}`,
+        "ST-TTP-5": `! [LOGGING_RESTORE] Target: ${dev}\nconfigure terminal\nlogging buffered 65536 informational\nlogging host <SIEM_SYSLOG_IP> transport udp port 1514\narchive\n log config\n  logging enable\nend\nwrite memory`,
+        "ST-TTP-6": `! [CLI_ROLLBACK] Target: ${dev}\nconfigure terminal\nno username ${usr}\naaa authentication login default group tacacs+ local\nend\nwrite memory`,
+        "ST-TTP-7": `! [CLI_ROLLBACK] Target: ${dev}\nconfigure terminal\nno snmp-server community public\nno snmp-server community private\naaa group server tacacs+ ISE_TACACS\n server name ISE_PRIMARY\nend\nwrite memory`,
+        "UC-08": `! [ACL_BLOCK] Target: ${dev}\nconfigure terminal\nip access-list extended MGMT_EGRESS_GUARD\n deny udp any any eq 69 log   ! Block unauthorized TFTP config exfil\n deny tcp any any eq 830 log  ! Restrict NETCONF to approved NMS only\n permit ip any any\nend\ndelete /force flash:running-config-dump.txt\n\n! [ISE_REVOKE] Target: cisco-ise-pan\n! Restrict '${usr}' command set & disable compromised account\nPUT /ers/config/internaluser/name/${usr}  {"InternalUser": {"enabled": false}}`,
+        "UC-10": `! [ACL_BLOCK] Target: ${dev}\nconfigure terminal\nip access-list standard VTY_JUMPHOST_ONLY\n permit <APPROVED_NMS_SUBNET>\n deny any log\nline vty 0 15\n access-class VTY_JUMPHOST_ONLY in\nend`,
+        "UC-11": `! [CLI_ROLLBACK] Target: ${dev}\nconfigure terminal\nno ip access-list extended PERMIT_ANY_TEMP\n! Rollback weakened NX-OS ACL / ACI contract via APIC snapshot\nend\ncopy running-config startup-config`,
+        "UC-12": `! [ISE_REVOKE] Target: ${dev}\n! Revoke APIC REST API token for '${usr}' & rollback MO config\nPOST /api/node/mo/uni/fabric/configimp-rollback.json`,
+        "UC-13": `! [CLI_ROLLBACK] Target: ${dev}\nconfigure terminal\nno feature bash-shell\nguestshell disable\nguestshell destroy\nend\ncopy running-config startup-config`,
+        "UC-18": `! [ACL_BLOCK] Target: ${dev}\n! Add C2 IOC IP/Domain to Cisco FMC Security Intelligence Block List\nPOST /api/fmc_config/v1/domain/default/object/networkgroups/C2_BLOCKLIST`,
+        "UC-19": `! [ISE_REVOKE] Target: ${dev}\n! Terminate active VPN session & force MFA reset for '${usr}'\nvpn-sessiondb logoff name ${usr} noconfirm\nPUT /ers/config/internaluser/name/${usr}  {"InternalUser": {"enabled": false}}`,
+        "UC-20": `! [ACL_BLOCK] Target: ${dev}\nconfigure terminal\npolicy-map global_policy\n class inspection_default\n  set connection conn-max 5000 embryonic-conn-max 500\nend`,
+        "UC-26": `! [ISE_REVOKE] Target: cisco-ise-pan\n! Quarantine offending source via Cisco ISE ANC & lock targeted account '${usr}'\nPUT /ers/config/ancendpoint/apply  {"OperationAdditionalData": {"additionalData": [{"name": "policyName", "value": "Quarantine"}]}}`
+      };
+      return map[tid] || `! [ACL_BLOCK] Target: ${dev}\n! Isolate affected device '${dev}' and inspect active sessions for '${usr}'\nshow users\nshow logging last 50\nshow archive config differences`;
+    }
+
     function formatObservedEvents(adv) {
       const ev = adv.evidence || {};
       const samples = Array.isArray(ev.sample_events) ? ev.sample_events : [];
@@ -1074,14 +1171,21 @@
           return;
         }
         const host = item.host || item.dest || item.dvc || (adv.affected_devices && adv.affected_devices[0]) || "unknown-host";
-        const user = item.user || item.src_user || item.acct || item.username || "";
+        const rawUser = item.user || item.users || item.src_user || item.acct || item.username || "";
+        const user = Array.isArray(rawUser) ? rawUser.slice(0, 4).join(", ") : String(rawUser);
         const ts = item._time || item.timestamp || "";
         const headerParts = [];
-        if (user) headerParts.push(`user: ${user}`);
         if (host) headerParts.push(`host: ${host}`);
+        if (user) headerParts.push(`users: ${user}`);
+        if (item.count) headerParts.push(`count: ${item.count}`);
         if (ts) headerParts.push(`time: ${ts}`);
         if (idx === 0 || headerParts.length) {
           lines.push(`# ${headerParts.join(" | ") || "Event " + (idx + 1)}`);
+        }
+        if (Array.isArray(item.cmds) && item.cmds.length) {
+          item.cmds.slice(0, 5).forEach(c => lines.push(`$ ${String(c).slice(0, 220)}`));
+          if (item.cmds.length > 5) lines.push(`# ... (+${item.cmds.length - 5} more commands)`);
+          return;
         }
         const cmd = item.cmd || item.command || item.cli || item.process || item.uri_path || item.query || item.action || "";
         if (cmd) {
@@ -1090,11 +1194,11 @@
           lines.push(String(item._raw).trim());
         } else {
           const compact = Object.entries(item)
-            .filter(([k, v]) => v !== null && v !== "" && !["host", "user", "_time"].includes(k))
+            .filter(([k, v]) => v !== null && v !== "" && !["host", "user", "users", "count", "_time"].includes(k))
             .slice(0, 5)
-            .map(([k, v]) => `${k}=${v}`)
+            .map(([k, v]) => `${k}=${Array.isArray(v) ? v.slice(0, 3).join(", ") : v}`)
             .join("  ");
-          lines.push(compact || JSON.stringify(item));
+          if (compact) lines.push(compact);
         }
       });
       return lines.join("\n");
@@ -1102,14 +1206,18 @@
 
     function formatRemediationCli(adv) {
       const actions = Array.isArray(adv.recommended_phase2_actions) ? adv.recommended_phase2_actions : [];
-      if (!actions.length) {
-        return "! No CLI/API remediation commands generated for this advisory.";
+      const { dev } = extractBestDeviceAndUser(adv);
+      const validBlocks = [];
+      for (const a of actions) {
+        const actType = String(a.action_type || "").trim();
+        const target = isPlaceholderText(a.target_device) ? dev : String(a.target_device).trim();
+        const rawCmds = Array.isArray(a.payload_or_cli) ? a.payload_or_cli : [String(a.payload_or_cli || "")];
+        const cleanCmds = rawCmds.map(c => String(c || "").trim()).filter(c => !isPlaceholderText(c));
+        if (isPlaceholderText(actType) || !cleanCmds.length) continue;
+        validBlocks.push(`! [${actType.split("|")[0].trim()}] Target: ${target}\n${cleanCmds.join("\n")}`);
       }
-      return actions.map(a => {
-        const hdr = `! [${a.action_type || "REMEDIATE"}] Target: ${a.target_device || "affected-device"}`;
-        const cmds = Array.isArray(a.payload_or_cli) ? a.payload_or_cli.join("\n") : String(a.payload_or_cli || "");
-        return `${hdr}\n${cmds}`;
-      }).join("\n\n");
+      if (validBlocks.length) return validBlocks.join("\n\n");
+      return fallbackRemediationCli(adv);
     }
 
     function toggleImpactPopover(e) {
@@ -1135,13 +1243,66 @@
 
     function switchTab(tab) {
       closeImpactPopover();
-      const map = { incidents: "Incidents", coverage: "Coverage", factory: "Factory" };
+      const map = { incidents: "Incidents", history: "History", coverage: "Coverage", factory: "Factory" };
       Object.entries(map).forEach(([k, suffix]) => {
         document.getElementById("view" + suffix).classList.toggle("hidden", k !== tab);
         document.getElementById("nav" + suffix).classList.toggle("active", k === tab);
       });
+      if (tab === "history") { renderHistory(); }
       if (tab === "coverage") { renderCoverage(); loadWebhooks(); }
       if (tab === "factory") { renderDynamicRegistry(); }
+    }
+
+    function setHistoryFilter(f) {
+      historyFilter = f;
+      document.querySelectorAll("#historyFilterRow .filter-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.hfilter === f);
+      });
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const q = (document.getElementById("historySearch")?.value || "").trim().toLowerCase();
+      document.getElementById("navHistoryCount").textContent = advisories.length;
+      document.getElementById("historyTotalPill").textContent = `${advisories.length} Stored Advisories`;
+      const rows = advisories.filter(a => {
+        if (historyFilter === "fp") return !!a.is_false_positive;
+        if (historyFilter !== "ALL") return !a.is_false_positive && (a.status || "open") === historyFilter;
+        return true;
+      }).filter(a => {
+        if (!q) return true;
+        const meta = agentMeta(a.ttp_id);
+        const hay = `${a.advisory_id} ${a.ttp_id} ${meta.title} ${(a.affected_devices || []).join(" ")} ${(a.invoking_users || []).join(" ")} ${a.summary || ""}`.toLowerCase();
+        return hay.includes(q);
+      });
+      const tbody = document.getElementById("historyTableBody");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:26px;">No historical incidents match your filter.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(a => {
+        const meta = agentMeta(a.ttp_id);
+        const devs = (a.affected_devices || []).filter(d => !isPlaceholderText(d)).join(", ") || extractBestDeviceAndUser(a).dev;
+        const usrs = (a.invoking_users || []).filter(u => !isPlaceholderText(u)).slice(0, 3).join(", ") || "—";
+        const st = a.is_false_positive ? "false_positive" : (a.status || "open");
+        const stPill = st === "approved" ? "pill-green" : st === "dismissed" ? "pill-slate" : st === "false_positive" ? "pill-cyan" : "pill-amber";
+        const stLabel = st === "approved" ? "Acknowledged" : st === "dismissed" ? "Dismissed" : st === "false_positive" ? "False Positive" : "Open";
+        return `<tr>
+          <td class="mono" style="font-size:11.5px;white-space:nowrap;">${esc(a.detected_at ? new Date(a.detected_at).toLocaleString() : "—")}<div style="color:var(--muted-2);font-size:10.5px;">${esc(a.advisory_id)}</div></td>
+          <td><strong style="color:#FFFFFF;">${esc(a.ttp_id)}</strong> &bull; ${esc(meta.title)}</td>
+          <td><span class="sev-badge sev-${esc(a.severity || "HIGH")}">${esc(a.severity || "HIGH")}</span></td>
+          <td class="mono" style="font-size:12px;">${esc(devs)}</td>
+          <td class="mono" style="font-size:11.5px;">${esc(usrs)}</td>
+          <td><span class="pill ${stPill}">${esc(stLabel)}</span></td>
+          <td><button class="link-btn" onclick="inspectHistoricalIncident('${esc(a.advisory_id)}')">Inspect &rarr;</button></td>
+        </tr>`;
+      }).join("");
+    }
+
+    function inspectHistoricalIncident(advisoryId) {
+      selectedAdvisoryId = advisoryId;
+      switchTab("incidents");
+      renderBriefing();
     }
 
     function setIncidentFilter(f) {
@@ -1213,6 +1374,7 @@
         if (incidentFilter === "HIGH") return a.severity === "HIGH" && a.status !== "dismissed";
         if (incidentFilter === "OPEN") return (a.status || "open") === "open";
         if (incidentFilter === "APPROVED") return a.status === "approved";
+        if (incidentFilter === "DISMISSED") return a.status === "dismissed";
         return a.status !== "dismissed";
       });
 
@@ -1231,7 +1393,7 @@
         return;
       }
 
-      if (!filtered.some(a => a.advisory_id === selectedAdvisoryId)) {
+      if (!advisories.some(a => a.advisory_id === selectedAdvisoryId)) {
         selectedAdvisoryId = filtered[0].advisory_id;
       }
 
@@ -1257,7 +1419,7 @@
     }
 
     function getSelectedAdvisory() {
-      return Object.values(latestByTtp).find(a => a.advisory_id === selectedAdvisoryId) || null;
+      return advisories.find(a => a.advisory_id === selectedAdvisoryId) || Object.values(latestByTtp).find(a => a.advisory_id === selectedAdvisoryId) || null;
     }
 
     function renderBriefing() {
@@ -1497,11 +1659,13 @@
         }
         el.innerHTML = webhooks.map(w => {
           const pillCls = w.state === "completed" ? "pill-green" : w.state === "error" ? "pill-red" : "pill-amber";
+          const errHtml = w.error ? `<div class="mono" style="font-size:11px;color:#FCA5A5;margin-top:4px;word-break:break-word;">Error: ${esc(w.error)}</div>` : "";
           return `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--terminal);font-size:12.5px;">
-            <div>
+            <div style="min-width:0;flex:1;">
               <strong style="color:#7DD3FC;">${esc(w.ttp_id)}</strong>
               <span class="mono" style="font-size:11.5px;color:var(--muted);margin-left:6px;">${esc(w.search_name || w.event_id)}</span>
               <div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(relTime(w.received_at))} &bull; SID: ${esc(w.splunk_sid || "—")}</div>
+              ${errHtml}
             </div>
             <span class="pill ${pillCls}">${esc((w.state || "received").toUpperCase())}</span>
           </div>`;
@@ -1598,7 +1762,7 @@
       try {
         const [hRes, aRes, dRes] = await Promise.all([
           fetch("/health"),
-          fetch("/advisories?limit=200"),
+          fetch("/advisories?limit=500"),
           fetch("/agents/dynamic")
         ]);
         healthData = await hRes.json();
@@ -1612,6 +1776,7 @@
 
         renderKpis();
         renderIncidents();
+        renderHistory();
         renderCoverage();
         renderDynamicRegistry();
         liveText.textContent = "Splunk MCP Live";

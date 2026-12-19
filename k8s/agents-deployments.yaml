@@ -146,7 +146,7 @@ spec:
                 configMapKeyRef:
                   key: "BEDROCK_REGION"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.4"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.5"
           imagePullPolicy: "IfNotPresent"
           name: "netsecops-agent"
           ports:
@@ -337,7 +337,7 @@ spec:
                 configMapKeyRef:
                   key: "SPLUNK_MCP_VERIFY_SSL"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.4"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.5"
           imagePullPolicy: "IfNotPresent"
           name: "netsecops-agent"
           ports:
@@ -528,7 +528,7 @@ spec:
                 configMapKeyRef:
                   key: "SPLUNK_MCP_URL"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.4"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.5"
           imagePullPolicy: "IfNotPresent"
           name: "netsecops-agent"
           ports:
@@ -719,7 +719,7 @@ spec:
                 configMapKeyRef:
                   key: "SPLUNK_INDEX_FIREWALL"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.4"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.5"
           imagePullPolicy: "IfNotPresent"
           name: "netsecops-agent"
           ports:
@@ -910,7 +910,7 @@ spec:
                 configMapKeyRef:
                   key: "SPLUNK_INDEX_ACI"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.4"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.5"
           imagePullPolicy: "IfNotPresent"
           name: "netsecops-agent"
           ports:
@@ -1101,7 +1101,7 @@ spec:
                 configMapKeyRef:
                   key: "SPLUNK_MCP_VERIFY_SSL"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.4"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.5"
           imagePullPolicy: "IfNotPresent"
           name: "netsecops-agent"
           ports:
@@ -1292,7 +1292,7 @@ spec:
                 configMapKeyRef:
                   key: "SPLUNK_MCP_URL"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.4"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.5"
           imagePullPolicy: "IfNotPresent"
           name: "netsecops-agent"
           ports:
@@ -1483,7 +1483,7 @@ spec:
                 configMapKeyRef:
                   key: "SPLUNK_MCP_VERIFY_SSL"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.4"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.5"
           imagePullPolicy: "IfNotPresent"
           name: "netsecops-agent"
           ports:
@@ -1674,7 +1674,7 @@ spec:
                 configMapKeyRef:
                   key: "LLM_RETRIES"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.4"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.5"
           imagePullPolicy: "IfNotPresent"
           name: "netsecops-agent"
           ports:
@@ -1865,7 +1865,7 @@ spec:
                 configMapKeyRef:
                   key: "SPLUNK_TIMEOUT_SECONDS"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.4"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.5"
           imagePullPolicy: "IfNotPresent"
           name: "netsecops-agent"
           ports:
@@ -2056,7 +2056,7 @@ spec:
                 configMapKeyRef:
                   key: "SPLUNK_DEFAULT_LATEST"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.4"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.5"
           imagePullPolicy: "IfNotPresent"
           name: "netsecops-agent"
           ports:
@@ -2247,7 +2247,7 @@ spec:
                 configMapKeyRef:
                   key: "SPLUNK_TIMEOUT_SECONDS"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.4"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.5"
           imagePullPolicy: "IfNotPresent"
           name: "netsecops-agent"
           ports:
@@ -2438,7 +2438,7 @@ spec:
                 configMapKeyRef:
                   key: "SPLUNK_MCP_VERIFY_SSL"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.4"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.5"
           imagePullPolicy: "IfNotPresent"
           name: "netsecops-agent"
           ports:
@@ -2629,7 +2629,7 @@ spec:
                 configMapKeyRef:
                   key: "SPLUNK_MCP_VERIFY_SSL"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.4"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.5"
           imagePullPolicy: "IfNotPresent"
           name: "netsecops-agent"
           ports:
@@ -2820,7 +2820,7 @@ spec:
                 configMapKeyRef:
                   key: "DEPLOYMENT_PHASE"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.4"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.5"
           imagePullPolicy: "IfNotPresent"
           name: "netsecops-agent"
           ports:
@@ -3011,7 +3011,7 @@ spec:
                 configMapKeyRef:
                   key: "SPLUNK_INDEX_DNS"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.4"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.5"
           imagePullPolicy: "IfNotPresent"
           name: "netsecops-agent"
           ports:
@@ -3202,7 +3202,7 @@ spec:
                 configMapKeyRef:
                   key: "SPLUNK_DEFAULT_LATEST"
                   name: "salt-typhoon-config"
-          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.4"
+          image: "867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/netsecops-agent:2.4.5"
           imagePullPolicy: "IfNotPresent"
           name: "netsecops-agent"
           ports:

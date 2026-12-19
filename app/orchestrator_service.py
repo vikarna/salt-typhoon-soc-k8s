@@ -370,7 +370,7 @@ def list_scans(limit: int = Query(default=20, ge=1, le=100)):
 
 
 @app.get("/advisories")
-def list_advisories(limit: int = Query(default=50, ge=1, le=200), status: Optional[str] = Query(default=None)):
+def list_advisories(limit: int = Query(default=200, ge=1, le=1000), status: Optional[str] = Query(default=None)):
     return store.list_advisories(limit=limit, status=status)
 
 
