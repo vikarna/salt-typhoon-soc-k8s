@@ -56,7 +56,7 @@ DEFAULT_AGENTS = [
     ("UC-12", "ACI Unauthorized APIC API Agent", "http://agent-uc-12:8080"),
     ("UC-13", "NX-OS Guest Shell Misuse Agent", "http://agent-uc-13:8080"),
     ("UC-18", "FTD / FMC & Threat Intel C2 Agent", "http://agent-uc-18:8080"),
-    ("UC-19", "FTD / FMC VPN Authentication Anomaly Agent", "http://agent-uc-19:8080"),
+    ("UC-19", "Authentication Anomaly Agent", "http://agent-uc-19:8080"),
     ("UC-20", "FTD / FMC Firewall Resilience Agent", "http://agent-uc-20:8080"),
     ("UC-26", "Identity & Access Multi-Account Auth Agent", "http://agent-uc-26:8080"),
     ("AEGIS", "Aegis Cisco Talos -> Jio MISP Threat Intel Agent", "http://agent-aegis:8080"),

@@ -285,12 +285,21 @@ def _default_remediation_actions(ttp_id: str, devices: List[str], users: List[st
         ],
         "UC-19": [
             Phase2Action(
-                target_device=dev,
+                target_device="cisco-ise-pan",
                 action_type="ISE_REVOKE",
                 payload_or_cli=[
-                    f"! Terminate active VPN session & force MFA password reset for '{usr}'",
-                    f"vpn-sessiondb logoff name {usr} noconfirm",
+                    f"! Suspend account '{usr}' in Cisco ISE & terminate active TACACS+ / router VTY sessions",
                     f"PUT /ers/config/internaluser/name/{usr}  {{\"InternalUser\": {{\"enabled\": false}}}}",
+                ],
+                requires_human_approval=True,
+            ),
+            Phase2Action(
+                target_device=dev,
+                action_type="CLI_ROLLBACK",
+                payload_or_cli=[
+                    f"! Review and terminate active VTY sessions for '{usr}' on {dev}",
+                    "show users",
+                    "clear line vty all",
                 ],
                 requires_human_approval=True,
             ),
