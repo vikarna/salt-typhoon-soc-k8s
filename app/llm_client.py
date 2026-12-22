@@ -1,7 +1,7 @@
 import json
 import re
 import time
-from typing import Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 import boto3
 from openai import OpenAI
 from app.models import AgentAdvisory, Phase2Action
@@ -19,6 +19,8 @@ _PLACEHOLDER_PATTERNS = (
     "<target_device>",
 )
 
+_VALID_SEVERITIES = {"CRITICAL", "HIGH", "MEDIUM", "LOW"}
+
 
 def _extract_json_object(raw: str) -> str:
     s = raw.strip()
@@ -30,6 +32,183 @@ def _extract_json_object(raw: str) -> str:
                 s = s[4:].strip()
     m = re.search(r"\{.*\}", s, re.S)
     return m.group(0) if m else s
+
+
+def _coerce_str(val: Any, default: str = "") -> str:
+    if val is None:
+        return default
+    if isinstance(val, str):
+        return val.strip() or default
+    if isinstance(val, list):
+        parts = [_coerce_str(x) for x in val]
+        joined = "; ".join(p for p in parts if p)
+        return joined or default
+    if isinstance(val, dict):
+        return json.dumps(val, ensure_ascii=False)
+    return str(val).strip() or default
+
+
+def _coerce_str_list(val: Any, split_lines: bool = False) -> List[str]:
+    if val is None:
+        return []
+    out: List[str] = []
+    if isinstance(val, str):
+        if split_lines:
+            chunks = val.splitlines()
+        else:
+            chunks = val.splitlines() if "\n" in val else [p for p in val.split(",")]
+        for c in chunks:
+            s = c.strip()
+            if s:
+                out.append(s)
+        return out
+    if isinstance(val, dict):
+        for key in ("command", "cmd", "cli", "payload"):
+            if key in val and val[key]:
+                return _coerce_str_list(val[key], split_lines=split_lines)
+        return [json.dumps(val, ensure_ascii=False)]
+    if isinstance(val, list):
+        for item in val:
+            if item is None:
+                continue
+            if isinstance(item, str):
+                if split_lines and "\n" in item:
+                    out.extend(line.strip() for line in item.splitlines() if line.strip())
+                elif item.strip():
+                    out.append(item.strip())
+            elif isinstance(item, dict):
+                out.extend(_coerce_str_list(item, split_lines=split_lines))
+            else:
+                s = str(item).strip()
+                if s:
+                    out.append(s)
+        return out
+    s = str(val).strip()
+    return [s] if s else []
+
+
+def _coerce_confidence(val: Any) -> float:
+    if isinstance(val, (int, float)):
+        num = float(val)
+    elif isinstance(val, str):
+        s = val.strip().rstrip("%").strip().upper()
+        word_map = {"CRITICAL": 0.95, "HIGH": 0.85, "MEDIUM": 0.65, "LOW": 0.40}
+        if s in word_map:
+            return word_map[s]
+        try:
+            num = float(s)
+        except ValueError:
+            return 0.75
+    else:
+        return 0.75
+    if 1.0 < num <= 100.0:
+        num = num / 100.0
+    return max(0.0, min(1.0, num))
+
+
+def _coerce_bool(val: Any) -> bool:
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, str):
+        return val.strip().lower() in ("true", "yes", "1")
+    return bool(val)
+
+
+def _coerce_phase2_actions(val: Any) -> List[Dict[str, Any]]:
+    if val is None:
+        return []
+    items = [val] if isinstance(val, (dict, str)) else (val if isinstance(val, list) else [])
+    normalized: List[Dict[str, Any]] = []
+    for item in items:
+        if isinstance(item, dict):
+            target = _coerce_str(
+                item.get("target_device") or item.get("device") or item.get("host"),
+                "affected-device",
+            )
+            action_type = _coerce_str(
+                item.get("action_type") or item.get("type") or item.get("action"),
+                "ACL_BLOCK",
+            )
+            raw_payload = (
+                item.get("payload_or_cli")
+                if item.get("payload_or_cli") is not None
+                else (
+                    item.get("commands")
+                    or item.get("cli")
+                    or item.get("payload")
+                    or item.get("command")
+                    or []
+                )
+            )
+            cmds = _coerce_str_list(raw_payload, split_lines=True)
+            normalized.append(
+                {
+                    "target_device": target,
+                    "action_type": action_type,
+                    "payload_or_cli": cmds,
+                    "requires_human_approval": True,
+                }
+            )
+        elif isinstance(item, str) and item.strip():
+            normalized.append(
+                {
+                    "target_device": "affected-device",
+                    "action_type": "ACL_BLOCK",
+                    "payload_or_cli": _coerce_str_list(item, split_lines=True),
+                    "requires_human_approval": True,
+                }
+            )
+    return normalized
+
+
+def _normalize_advisory_dict(
+    raw_json: str,
+    ttp_id: str,
+    agent_name: str,
+    mitre: List[str],
+) -> Dict[str, Any]:
+    try:
+        parsed = json.loads(raw_json)
+    except json.JSONDecodeError:
+        cleaned = re.sub(r",\s*([}\]])", r"\1", raw_json)
+        parsed = json.loads(cleaned)
+
+    if isinstance(parsed, list):
+        parsed = next((x for x in parsed if isinstance(x, dict)), {})
+    if not isinstance(parsed, dict):
+        parsed = {}
+
+    sev = _coerce_str(parsed.get("severity"), "MEDIUM").upper()
+    if sev not in _VALID_SEVERITIES:
+        sev = "MEDIUM"
+
+    attacker_activity = _coerce_str(parsed.get("attacker_activity"))
+    detection_narrative = _coerce_str(parsed.get("detection_narrative"))
+    summary = _coerce_str(
+        parsed.get("summary"),
+        attacker_activity or detection_narrative or f"{ttp_id} ({agent_name}) telemetry analysis",
+    )
+
+    fp_reason_raw = parsed.get("false_positive_reason")
+    fp_reason: Optional[str] = None if fp_reason_raw in (None, "", "null", "None") else _coerce_str(fp_reason_raw)
+
+    return {
+        "ttp_id": ttp_id,
+        "agent_name": agent_name,
+        "severity": sev,
+        "confidence": _coerce_confidence(parsed.get("confidence")),
+        "is_false_positive": _coerce_bool(parsed.get("is_false_positive", False)),
+        "false_positive_reason": fp_reason,
+        "summary": summary,
+        "attacker_activity": attacker_activity,
+        "business_impact": _coerce_str(parsed.get("business_impact")),
+        "detection_narrative": detection_narrative,
+        "containment_summary": _coerce_str(parsed.get("containment_summary")),
+        "mitre_techniques": _coerce_str_list(parsed.get("mitre_techniques")) or list(mitre),
+        "affected_devices": _coerce_str_list(parsed.get("affected_devices")),
+        "invoking_users": _coerce_str_list(parsed.get("invoking_users")),
+        "recommended_phase2_actions": _coerce_phase2_actions(parsed.get("recommended_phase2_actions")),
+    }
 
 
 def _is_placeholder(text: str) -> bool:
@@ -456,7 +635,8 @@ class BedrockLLMClient:
                 )
                 latency_ms = int((time.monotonic() - t0) * 1000)
                 raw = resp["output"]["message"]["content"][0]["text"]
-                adv = AgentAdvisory.model_validate_json(_extract_json_object(raw))
+                adv_dict = _normalize_advisory_dict(_extract_json_object(raw), ttp_id, agent_name, mitre)
+                adv = AgentAdvisory.model_validate(adv_dict)
                 adv.ttp_id = ttp_id
                 adv.agent_name = agent_name
                 adv.mitre_techniques = mitre
@@ -508,7 +688,8 @@ class VLLMClient:
                 )
                 latency_ms = int((time.monotonic() - t0) * 1000)
                 raw = resp.choices[0].message.content or ""
-                adv = AgentAdvisory.model_validate_json(_extract_json_object(raw))
+                adv_dict = _normalize_advisory_dict(_extract_json_object(raw), ttp_id, agent_name, mitre)
+                adv = AgentAdvisory.model_validate(adv_dict)
                 adv.ttp_id = ttp_id
                 adv.agent_name = agent_name
                 adv.mitre_techniques = mitre
