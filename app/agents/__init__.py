@@ -16,6 +16,9 @@ from app.agents.uc_19_vpn_credential_abuse import VPNCredentialAbuseAgent
 from app.agents.uc_20_ftd_resource_exhaustion import FTDResourceExhaustionAgent
 from app.agents.uc_26_password_spraying import PasswordSprayingAgent
 from app.agents.aegis_talos_misp import AegisTalosMISPAgent
+from app.agents.uc_27_external_perimeter_hunter import ExternalPerimeterHunterAgent
+from app.agents.uc_28_multi_device_anomaly_hunter import MultiDeviceAnomalyHunterAgent
+from app.agents.uc_29_cross_device_killchain_hunter import CrossDeviceKillChainHunterAgent
 
 ALL_AGENTS = [
     CLIIntentAgent,
@@ -35,6 +38,9 @@ ALL_AGENTS = [
     FTDResourceExhaustionAgent,
     PasswordSprayingAgent,
     AegisTalosMISPAgent,
+    ExternalPerimeterHunterAgent,
+    MultiDeviceAnomalyHunterAgent,
+    CrossDeviceKillChainHunterAgent,
 ]
 
 __all__ = [cls.__name__ for cls in ALL_AGENTS] + ["BaseSaltTyphoonAgent", "ALL_AGENTS"]

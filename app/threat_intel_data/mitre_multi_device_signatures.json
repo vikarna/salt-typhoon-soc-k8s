@@ -1,0 +1,110 @@
+[
+  {
+    "id": "SIG-NET-PRIV15",
+    "device_type": "network_router_switch",
+    "mitre": "T1136.001",
+    "severity": "CRITICAL",
+    "name": "Local Privilege-15 / Backdoor Account Creation",
+    "regex": "(?i)username\\s+\\S+\\s+.*(privilege\\s+15|secret\\s+\\d|role\\s+network-admin)",
+    "exclude_regex": "(?i)CmdAV=show|show\\s+running-config|show\\s+startup-config"
+  },
+  {
+    "id": "SIG-NET-PERSIST",
+    "device_type": "network_router_switch",
+    "mitre": "T1059.004",
+    "severity": "CRITICAL",
+    "name": "On-Box Persistence (Guest Shell, IOx, Bash, EEM Applet)",
+    "regex": "(?i)(guestshell\\s+enable|iox\\b|run\\s+bash|event\\s+manager\\s+(applet|policy)|app-hosting)",
+    "exclude_regex": "(?i)ASR920_config_lost_recovery|dualrate_eem_policy|CmdAV=show"
+  },
+  {
+    "id": "SIG-NET-INTERCEPT",
+    "device_type": "network_router_switch",
+    "mitre": "T1040",
+    "severity": "CRITICAL",
+    "name": "Traffic Interception (SPAN/ERSPAN/Embedded Packet Capture)",
+    "regex": "(?i)(monitor\\s+session\\s+\\d+|monitor\\s+capture\\b|erspan-source|lawful-intercept)",
+    "exclude_regex": "(?i)CmdAV=show|show\\s+monitor"
+  },
+  {
+    "id": "SIG-NET-LOGBLIND",
+    "device_type": "network_router_switch",
+    "mitre": "T1562.001",
+    "severity": "HIGH",
+    "name": "Telemetry / Syslog Blinding or Suppression",
+    "regex": "(?i)(no\\s+logging\\s+(host|on|buffered|trap)|clear\\s+logging|no\\s+aaa\\s+accounting|no\\s+netflow)",
+    "exclude_regex": "(?i)no\\s+logging\\s+monitor|CmdAV=show"
+  },
+  {
+    "id": "SIG-NET-BGP-TAMPER",
+    "device_type": "network_router_switch",
+    "mitre": "T1565",
+    "severity": "HIGH",
+    "name": "BGP / Routing Policy or Tunnel Modification",
+    "regex": "(?i)(interface\\s+tunnel\\d+|tunnel\\s+mode\\s+gre|neighbor\\s+\\S+\\s+route-map|no\\s+bgp\\s+rpki)",
+    "exclude_regex": "(?i)CmdAV=show|show\\s+ip\\s+bgp|show\\s+interface"
+  },
+  {
+    "id": "SIG-LINUX-REVSHELL",
+    "device_type": "linux_server",
+    "mitre": "T1059.004",
+    "severity": "CRITICAL",
+    "name": "Linux Reverse Shell or Remote Script Execution",
+    "regex": "(?i)(/dev/tcp/|bash\\s+-i\\s+>&|nc\\s+-e\\s+/bin/|python3?\\s+-c\\s+.*socket|curl\\s+.*\\|\\s*(ba)?sh|wget\\s+.*\\|\\s*(ba)?sh)",
+    "exclude_regex": ""
+  },
+  {
+    "id": "SIG-LINUX-CREDDUMP",
+    "device_type": "linux_server",
+    "mitre": "T1003.008",
+    "severity": "CRITICAL",
+    "name": "Linux Credential / SSH Key Access or Shadow Dump",
+    "regex": "(?i)(/etc/shadow|authorized_keys.*>>|mimikatz|linpeas|chpasswd|usermod\\s+-aG\\s+(sudo|wheel))",
+    "exclude_regex": ""
+  },
+  {
+    "id": "SIG-WIN-ENCODED-PS",
+    "device_type": "windows_server",
+    "mitre": "T1059.001",
+    "severity": "HIGH",
+    "name": "Encoded PowerShell / Suspicious LOLBin Execution",
+    "regex": "(?i)(powershell.*(-enc|-encodedcommand|-nop|-w\\s+hidden)|certutil\\s+-urlcache|mshta\\s+http|rundll32.*javascript|vssadmin\\s+delete\\s+shadows)",
+    "exclude_regex": ""
+  },
+  {
+    "id": "SIG-K8S-ESCAPE",
+    "device_type": "kubernetes",
+    "mitre": "T1611",
+    "severity": "CRITICAL",
+    "name": "Kubernetes Privileged Container / HostPath / Secret Exfil",
+    "regex": "(?i)(privileged[\\\"']?\\s*:\\s*true|hostPID[\\\"']?\\s*:\\s*true|kubectl\\s+exec|get\\s+secrets\\s+--all-namespaces|cluster-admin)",
+    "exclude_regex": ""
+  },
+  {
+    "id": "SIG-WEB-EXPLOIT",
+    "device_type": "web_waf_app",
+    "mitre": "T1190",
+    "severity": "CRITICAL",
+    "name": "Web / Pre-Auth RCE / SSRF / ARTEX-Style Exploit Probe",
+    "regex": "(?i)(PHP_SESSION_UPLOAD_PROGRESS|\\.\\./\\.\\./etc/passwd|169\\.254\\.169\\.254/latest/meta-data|\\$\\{jndi:|union\\s+select\\s+|cmd=|xp_cmdshell)",
+    "exclude_regex": ""
+  },
+  {
+    "id": "SIG-FW-EVASION",
+    "device_type": "firewall",
+    "mitre": "T1562.004",
+    "severity": "HIGH",
+    "name": "Firewall ACL Weakening or Permit-Any Injection",
+    "regex": "(?i)(permit\\s+ip\\s+any\\s+any|access-list.*permit\\s+any|disable\\s+ips|no\\s+threat-detection)",
+    "exclude_regex": "(?i)CmdAV=show|show\\s+access-list"
+  },
+  {
+    "id": "SIG-DNS-TUNNEL",
+    "device_type": "dns",
+    "mitre": "T1071.004",
+    "severity": "HIGH",
+    "name": "High-Entropy / Long Subdomain DNS Tunneling Indicator",
+    "regex": "(?i)([a-z0-9]{42,}\\.[a-z0-9\\-]+\\.[a-z]{2,})",
+    "exclude_regex": "(?i)(in-addr\\.arpa|ip6\\.arpa|amazonaws\\.com|cloudfront\\.net|akamai)"
+  }
+]

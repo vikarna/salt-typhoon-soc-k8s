@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-threat-hunter
+  namespace: ai-netsecops
+  labels:
+    app: agent-threat-hunter
+    role: autonomous-threat-hunting
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-threat-hunter
+  template:
+    metadata:
+      labels:
+        app: agent-threat-hunter
+    spec:
+      containers:
+        - name: threat-hunter-api
+          image: salt-typhoon/netsecops-agent:2.5.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: AGENT_TTP_ID
+              value: "UC-27"
+            - name: ENVIRONMENT_NAME
+              value: "onprem-airgapped-h100"
+            - name: LLM_PROVIDER
+              value: "vllm"
+            - name: LLM_BASE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: ai-netsecops-config
+                  key: LLM_BASE_URL
+                  optional: true
+            - name: LLM_MODEL
+              value: "fdtn-ai/Foundation-Sec-8B-Instruct"
+            - name: LLM_TIMEOUT_SECONDS
+              value: "600"
+            - name: LLM_RETRIES
+              value: "3"
+            - name: SPLUNK_TIMEOUT_SECONDS
+              value: "120"
+            - name: HUNT_SLICE_SLEEP_SECONDS
+              value: "5"
+            - name: HUNT_DB_PATH
+              value: "/data/hunt_jobs.sqlite"
+            - name: SPLUNK_MCP_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: ai-netsecops-config
+                  key: SPLUNK_MCP_URL
+                  optional: true
+            - name: SPLUNK_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: ai-netsecops-secrets
+                  key: SPLUNK_TOKEN
+                  optional: true
+          volumeMounts:
+            - name: hunt-data
+              mountPath: /data
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 15
+      volumes:
+        - name: hunt-data
+          hostPath:
+            path: /var/lib/ai-netsecops/data
+            type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-threat-hunter
+  namespace: ai-netsecops
+spec:
+  selector:
+    app: agent-threat-hunter
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

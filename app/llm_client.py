@@ -474,12 +474,22 @@ class BedrockLLMClient:
 class VLLMClient:
     provider_name = "vllm"
 
-    def __init__(self, base_url: str, api_key: str, model: str, temperature: float = 0.1, max_tokens: int = 1400, retries: int = 2):
-        self.client = OpenAI(base_url=base_url, api_key=api_key)
+    def __init__(
+        self,
+        base_url: str,
+        api_key: str,
+        model: str,
+        temperature: float = 0.1,
+        max_tokens: int = 1400,
+        retries: int = 2,
+        timeout: float = 600.0,
+    ):
+        self.client = OpenAI(base_url=base_url, api_key=api_key, timeout=timeout)
         self.model = model
         self.temperature = temperature
         self.max_tokens = max_tokens
         self.retries = retries
+        self.timeout = timeout
 
     def analyze(self, system_prompt: str, user_payload: str, ttp_id: str, agent_name: str, mitre: List[str]) -> Tuple[AgentAdvisory, int]:
         prompt = _build_prompt(user_payload, ttp_id, agent_name, mitre)

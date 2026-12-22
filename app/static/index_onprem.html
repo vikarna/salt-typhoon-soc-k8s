@@ -666,6 +666,9 @@
         <button id="navFactory" class="nav-tab" onclick="switchTab('factory')">
           Agent Factory
         </button>
+        <button id="navHunter" class="nav-tab" onclick="switchTab('hunter')">
+          Threat Hunter <span id="navHunterBadge" class="nav-count">IDLE</span>
+        </button>
       </nav>
 
       <div class="topbar-right">
@@ -953,6 +956,7 @@
           <button class="filter-btn" data-domain="ACI / NX-OS" onclick="setDomainFilter('ACI / NX-OS')">ACI / NX-OS (3)</button>
           <button class="filter-btn" data-domain="FTD / FMC" onclick="setDomainFilter('FTD / FMC')">Firewall (2)</button>
           <button class="filter-btn" data-domain="Identity & Talos" onclick="setDomainFilter('Identity & Talos')">Identity &amp; Talos (3)</button>
+          <button class="filter-btn" data-domain="Threat Hunting" onclick="setDomainFilter('Threat Hunting')">Threat Hunting (3)</button>
         </div>
         <input id="agentSearch" type="text" class="search-input" placeholder="Search Agent ID, Domain, MITRE ID..." oninput="renderCoverage()" />
       </div>
@@ -1038,6 +1042,177 @@
       </div>
     </section>
 
+    <!-- TAB 5: AUTONOMOUS MULTI-DEVICE THREAT HUNTER (DAILY + ON-DEMAND) -->
+    <section id="viewHunter" class="hidden">
+      <div class="page-head">
+        <div>
+          <p class="kicker">Air-Gapped Single-H100 Autonomous Hunter // Offline Threat Intel + Multi-Device Logs</p>
+          <h2 class="page-title">Autonomous Multi-Device Threat Hunter</h2>
+        </div>
+        <div class="action-group">
+          <span id="hunterLivePill" class="pill pill-slate"><span class="pill-dot" style="background:var(--muted);"></span>IDLE</span>
+          <button id="btnStartHuntTop" class="btn btn-splunk btn-sm" onclick="startHunt()">&#9654; Start Hunt Now</button>
+          <button id="btnStopHuntTop" class="btn btn-secondary btn-sm" onclick="stopHunt()" disabled>&#9632; Stop Hunt</button>
+        </div>
+      </div>
+
+      <!-- TOP CONTROLS: ON-DEMAND LAUNCH + DAILY SCHEDULE -->
+      <div class="telemetry-grid">
+        <div class="card telemetry-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <strong style="font-size:14px;color:#FFFFFF;">On-Demand Threat Hunt (Single-H100 Paced)</strong>
+            <span class="pill pill-cyan">All Splunk Devices</span>
+          </div>
+          <div class="stack-10">
+            <div>
+              <label class="field-label">Select Hunting Agents</label>
+              <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--text-2);">
+                <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" class="hunt-agent-cb" value="UC-27" checked /> <strong>UC-27</strong> External Perimeter &amp; TI</label>
+                <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" class="hunt-agent-cb" value="UC-28" checked /> <strong>UC-28</strong> Multi-Device Anomaly</label>
+                <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" class="hunt-agent-cb" value="UC-29" checked /> <strong>UC-29</strong> Cross-Device Kill-Chain</label>
+              </div>
+            </div>
+            <div class="form-row">
+              <div>
+                <label class="field-label" for="huntLookback">Lookback Window</label>
+                <select id="huntLookback" class="text-input" style="background:var(--terminal);color:var(--text);">
+                  <option value="6">Last 6 hours</option>
+                  <option value="12">Last 12 hours</option>
+                  <option value="24" selected>Last 24 hours (Recommended)</option>
+                  <option value="72">Last 72 hours (3 days)</option>
+                  <option value="168">Last 168 hours (7 days)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="huntSlice">Time Slice Size</label>
+                <select id="huntSlice" class="text-input" style="background:var(--terminal);color:var(--text);">
+                  <option value="1">1 hour slices (High detail)</option>
+                  <option value="2" selected>2 hour slices (Balanced H100)</option>
+                  <option value="4">4 hour slices (Faster)</option>
+                  <option value="6">6 hour slices</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;padding-top:4px;">
+              <button id="btnStartHunt" class="btn btn-splunk" onclick="startHunt()">&#9654; Start Hunt</button>
+              <button id="btnStopHunt" class="btn btn-secondary" onclick="stopHunt()" disabled>&#9632; Stop Hunt</button>
+              <span id="hunterActionMsg" style="font-size:12px;color:#7DD3FC;"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card telemetry-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <strong style="font-size:14px;color:#FFFFFF;">Daily Automated Schedule (Once Every Day)</strong>
+            <span id="schedStatusPill" class="pill pill-green"><span class="pill-dot"></span>ENABLED</span>
+          </div>
+          <div class="stack-10">
+            <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text);cursor:pointer;">
+              <input id="schedEnabled" type="checkbox" checked />
+              Run autonomous multi-device threat hunt automatically once every day
+            </label>
+            <div class="form-row">
+              <div>
+                <label class="field-label" for="schedHour">Daily Run Time (IST)</label>
+                <select id="schedHour" class="text-input mono" style="background:var(--terminal);color:var(--text);">
+                  <option value="0">00:00 IST</option><option value="1">01:00 IST</option><option value="2" selected>02:00 IST</option>
+                  <option value="3">03:00 IST</option><option value="4">04:00 IST</option><option value="5">05:00 IST</option>
+                  <option value="6">06:00 IST</option><option value="7">07:00 IST</option><option value="8">08:00 IST</option>
+                  <option value="9">09:00 IST</option><option value="10">10:00 IST</option><option value="11">11:00 IST</option>
+                  <option value="12">12:00 IST</option><option value="13">13:00 IST</option><option value="14">14:00 IST</option>
+                  <option value="15">15:00 IST</option><option value="16">16:00 IST</option><option value="17">17:00 IST</option>
+                  <option value="18">18:00 IST</option><option value="19">19:00 IST</option><option value="20">20:00 IST</option>
+                  <option value="21">21:00 IST</option><option value="22">22:00 IST</option><option value="23">23:00 IST</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="schedLookback">Daily Lookback</label>
+                <select id="schedLookback" class="text-input" style="background:var(--terminal);color:var(--text);">
+                  <option value="24" selected>Last 24 hours</option>
+                  <option value="48">Last 48 hours</option>
+                  <option value="72">Last 72 hours</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:4px;">
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <span id="schedNextRun" class="pill pill-cyan">Next: --</span>
+                <span id="schedLastRun" class="pill pill-slate">Last Daily: Never</span>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="saveHuntSchedule()">Save Schedule</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LIVE JOB PROGRESS & OFFLINE TI BUNDLE -->
+      <div class="card" style="padding:18px 20px;margin-bottom:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <strong style="font-size:14px;color:#FFFFFF;">Hunt Job Status &amp; Progress</strong>
+            <select id="huntJobSelect" class="text-input mono" style="width:auto;min-width:250px;padding:5px 10px;font-size:12px;background:var(--terminal);color:var(--text);" onchange="selectHuntJob(this.value)"></select>
+            <span id="huntJobStatusPill" class="pill pill-slate">NO RUNS YET</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <span id="huntAlertsPill" class="pill pill-red">Alerts: 0</span>
+            <span id="huntFindingsPill" class="pill pill-amber">Findings: 0</span>
+            <span id="huntErrorsPill" class="pill pill-slate">Errors: 0</span>
+          </div>
+        </div>
+        <div style="width:100%;height:10px;background:var(--terminal);border:1px solid var(--border);border-radius:999px;overflow:hidden;margin-bottom:8px;">
+          <div id="huntProgressBar" style="height:100%;width:0%;background:var(--splunk-grad);transition:width 0.3s ease;"></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);">
+          <span id="huntCurrentStep" class="mono">Ready. Click Start Hunt or wait for the daily automated run.</span>
+          <span id="huntSliceCounter" class="mono">0 / 0 slices (0%)</span>
+        </div>
+        <div id="offlineTiStrip" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);"></div>
+      </div>
+
+      <!-- FINDINGS TABLE -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time Slice</th>
+              <th>Agent</th>
+              <th>Outcome</th>
+              <th>Severity</th>
+              <th>Matched Events</th>
+              <th>Finding Summary</th>
+              <th>Duration</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="huntFindingsBody">
+            <tr><td colspan="8" style="text-align:center;color:var(--muted);padding:26px;">No hunt findings yet. Start a hunt on demand or wait for the daily run.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- EXPANDABLE FINDING DETAIL PANEL -->
+      <div id="huntFindingDetail" class="card hidden" style="padding:18px 20px;margin-top:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <strong id="hfTitle" style="font-size:15px;color:#FFFFFF;">Finding Detail</strong>
+          <button class="copy-btn" onclick="document.getElementById('huntFindingDetail').classList.add('hidden')">Close</button>
+        </div>
+        <p id="hfSummary" style="margin:0 0 12px;font-size:13px;color:var(--text-2);line-height:1.55;"></p>
+        <div class="split-panels" style="margin-bottom:0;">
+          <div class="detail-box">
+            <div class="detail-box-head"><h3>Observed Evidence &amp; Offline TI Enrichment</h3></div>
+            <pre id="hfEvidence" class="cmd-box observed"></pre>
+          </div>
+          <div class="detail-box">
+            <div class="detail-box-head">
+              <h3>Recommended Containment / Remediation</h3>
+              <button class="copy-btn" onclick="copyText('hfRemediation', this)">Copy CLI</button>
+            </div>
+            <pre id="hfRemediation" class="cmd-box remediate"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <script>
@@ -1058,7 +1233,10 @@
       { id:"UC-19", domain:"Identity / ISE", filterDomain:"Identity & Talos", title:"Authentication Anomaly (Fail -> Success)", mitre:"T1110, T1078" },
       { id:"UC-20", domain:"FTD / FMC", filterDomain:"FTD / FMC", title:"Firewall Connection Limit & CPU Exhaustion", mitre:"T1499.002" },
       { id:"UC-26", domain:"Identity / ISE", filterDomain:"Identity & Talos", title:"Multi-Account Auth Anomaly Across ISE/Routers", mitre:"T1110.003" },
-      { id:"AEGIS", domain:"Aegis Talos/MISP", filterDomain:"Identity & Talos", title:"Cisco Talos -> Jio MISP Threat Feed Detection", mitre:"T1071, T1583" }
+      { id:"AEGIS", domain:"Aegis Talos/MISP", filterDomain:"Identity & Talos", title:"Cisco Talos -> Jio MISP Threat Feed Detection", mitre:"T1071, T1583" },
+      { id:"UC-27", domain:"Threat Hunting", filterDomain:"Threat Hunting", title:"External Perimeter & Offline Threat-Intel Hunter", mitre:"T1595, T1110, T1071" },
+      { id:"UC-28", domain:"Threat Hunting", filterDomain:"Threat Hunting", title:"Multi-Device Behavioral & Signature Hunter", mitre:"T1059, T1070, T1098, T1562" },
+      { id:"UC-29", domain:"Threat Hunting", filterDomain:"Threat Hunting", title:"Cross-Device Kill-Chain & Lateral Movement Hunter", mitre:"T1021, T1078, T1041" }
     ];
 
     const DOMAIN_STYLE = {
@@ -1066,7 +1244,8 @@
       "IP / MPLS": { color: "#FF6B00", pill: "pill-orange" },
       "ACI / NX-OS": { color: "#009CEB", pill: "pill-cyan" },
       "FTD / FMC": { color: "#65A637", pill: "pill-green" },
-      "Identity & Talos": { color: "#8B5CF6", pill: "pill-purple" }
+      "Identity & Talos": { color: "#8B5CF6", pill: "pill-purple" },
+      "Threat Hunting": { color: "#14B8A6", pill: "pill-cyan" }
     };
 
     const SEV_RANK = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
@@ -1243,7 +1422,7 @@
 
     function switchTab(tab) {
       closeImpactPopover();
-      const map = { incidents: "Incidents", history: "History", coverage: "Coverage", factory: "Factory" };
+      const map = { incidents: "Incidents", history: "History", coverage: "Coverage", factory: "Factory", hunter: "Hunter" };
       Object.entries(map).forEach(([k, suffix]) => {
         document.getElementById("view" + suffix).classList.toggle("hidden", k !== tab);
         document.getElementById("nav" + suffix).classList.toggle("active", k === tab);
@@ -1251,6 +1430,7 @@
       if (tab === "history") { renderHistory(); }
       if (tab === "coverage") { renderCoverage(); loadWebhooks(); }
       if (tab === "factory") { renderDynamicRegistry(); }
+      if (tab === "hunter") { loadHuntOverview(); }
     }
 
     function setHistoryFilter(f) {
@@ -1756,6 +1936,252 @@
       document.getElementById("clockPill").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     }
 
+    /* TAB 5: AUTONOMOUS THREAT HUNTER */
+    let huntOverview = null;
+    let selectedHuntJobId = null;
+    let selectedHuntJobDetail = null;
+    let scheduleDirty = false;
+
+    async function loadHuntOverview() {
+      try {
+        const r = await fetch("/hunt/overview?limit=20");
+        if (!r.ok) return;
+        huntOverview = await r.json();
+        if (huntOverview.active_job_id) {
+          selectedHuntJobId = huntOverview.active_job_id;
+          selectedHuntJobDetail = huntOverview.active_job;
+        } else if (selectedHuntJobId) {
+          const jr = await fetch(`/hunt/status/${encodeURIComponent(selectedHuntJobId)}?include_findings=true`);
+          if (jr.ok) selectedHuntJobDetail = await jr.json();
+        } else if (huntOverview.latest_job) {
+          selectedHuntJobId = huntOverview.latest_job.job_id;
+          selectedHuntJobDetail = huntOverview.latest_job;
+        }
+        renderHuntOverview();
+      } catch (_) {}
+    }
+
+    function renderHuntOverview() {
+      if (!huntOverview) return;
+      const activeId = huntOverview.active_job_id;
+      const isRunning = !!activeId;
+
+      const badge = document.getElementById("navHunterBadge");
+      const livePill = document.getElementById("hunterLivePill");
+      if (isRunning) {
+        const pct = huntOverview.active_job ? `${huntOverview.active_job.progress_pct}%` : "RUN";
+        badge.textContent = pct;
+        badge.style.background = "rgba(101, 166, 55, 0.25)";
+        badge.style.color = "#86EFAC";
+        livePill.className = "pill pill-green";
+        livePill.innerHTML = `<span class="pill-dot"></span>RUNNING (${esc(pct)})`;
+      } else {
+        badge.textContent = "IDLE";
+        badge.style.background = "";
+        badge.style.color = "";
+        livePill.className = "pill pill-slate";
+        livePill.innerHTML = `<span class="pill-dot" style="background:var(--muted);"></span>IDLE`;
+      }
+
+      ["btnStartHunt", "btnStartHuntTop"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = isRunning;
+      });
+      ["btnStopHunt", "btnStopHuntTop"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = !isRunning;
+      });
+
+      const sched = huntOverview.schedule || {};
+      if (!scheduleDirty) {
+        const enEl = document.getElementById("schedEnabled");
+        const hrEl = document.getElementById("schedHour");
+        const lbEl = document.getElementById("schedLookback");
+        if (enEl) enEl.checked = !!sched.enabled;
+        if (hrEl && sched.hour_ist != null) hrEl.value = String(sched.hour_ist);
+        if (lbEl && sched.lookback_hours != null) lbEl.value = String(sched.lookback_hours);
+      }
+      const sp = document.getElementById("schedStatusPill");
+      if (sp) {
+        sp.className = sched.enabled ? "pill pill-green" : "pill pill-slate";
+        sp.innerHTML = sched.enabled ? `<span class="pill-dot"></span>ENABLED` : "PAUSED";
+      }
+      document.getElementById("schedNextRun").textContent = `Next: ${sched.next_run_ist || "Paused"}`;
+      document.getElementById("schedLastRun").textContent = `Last Daily: ${sched.last_run_date_ist || "Never"}`;
+
+      const ti = (huntOverview.threat_intel && huntOverview.threat_intel.feeds) || {};
+      const tiEl = document.getElementById("offlineTiStrip");
+      if (tiEl) {
+        tiEl.innerHTML = [
+          `<span class="pill pill-green"><span class="pill-dot"></span>Air-Gapped Threat Intel Loaded</span>`,
+          `<span class="pill pill-slate">Feodo C2: ${esc(ti.feodo_c2_ips ?? 0)}</span>`,
+          `<span class="pill pill-slate">Spamhaus DROP: ${esc(ti.spamhaus_drop_cidrs ?? 0)}</span>`,
+          `<span class="pill pill-slate">ET Compromised: ${esc(ti.emerging_threats_ips ?? 0)}</span>`,
+          `<span class="pill pill-slate">Tor Exits: ${esc(ti.tor_exit_nodes ?? 0)}</span>`,
+          `<span class="pill pill-slate">CISA KEV: ${esc(ti.cisa_kev_cves ?? 0)}</span>`,
+          `<span class="pill pill-slate">Jio Prefixes: ${esc(ti.jio_and_internal_cidrs ?? 0)}</span>`,
+          `<span class="pill pill-slate">MITRE Rules: ${esc(ti.mitre_signatures ?? 0)}</span>`
+        ].join("");
+      }
+
+      const jobs = huntOverview.jobs || [];
+      const sel = document.getElementById("huntJobSelect");
+      if (sel) {
+        if (!jobs.length) {
+          sel.innerHTML = `<option value="">No hunt runs recorded yet</option>`;
+        } else {
+          sel.innerHTML = jobs.map(j => {
+            const label = `${j.job_id} — ${j.status.toUpperCase()} (${j.progress_pct}%, ${j.alerts_count} alerts) • ${relTime(j.created_at)}`;
+            return `<option value="${esc(j.job_id)}" ${j.job_id === selectedHuntJobId ? "selected" : ""}>${esc(label)}</option>`;
+          }).join("");
+        }
+      }
+
+      const job = selectedHuntJobDetail;
+      const statusPill = document.getElementById("huntJobStatusPill");
+      const bar = document.getElementById("huntProgressBar");
+      const stepEl = document.getElementById("huntCurrentStep");
+      const cntEl = document.getElementById("huntSliceCounter");
+      const tbody = document.getElementById("huntFindingsBody");
+
+      if (!job) {
+        statusPill.className = "pill pill-slate";
+        statusPill.textContent = "NO RUNS YET";
+        bar.style.width = "0%";
+        stepEl.textContent = "Ready. Click Start Hunt or wait for the daily automated run.";
+        cntEl.textContent = "0 / 0 slices (0%)";
+        document.getElementById("huntAlertsPill").textContent = "Alerts: 0";
+        document.getElementById("huntFindingsPill").textContent = "Findings: 0";
+        document.getElementById("huntErrorsPill").textContent = "Errors: 0";
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:26px;">No hunt findings yet. Start a hunt on demand or wait for the daily run.</td></tr>`;
+        return;
+      }
+
+      const stMap = { running: "pill-green", completed: "pill-cyan", stopped: "pill-amber", failed: "pill-red" };
+      statusPill.className = `pill ${stMap[job.status] || "pill-slate"}`;
+      statusPill.textContent = (job.status || "unknown").toUpperCase();
+      bar.style.width = `${Math.min(100, Math.max(0, job.progress_pct || 0))}%`;
+      stepEl.textContent = job.current_step || "—";
+      cntEl.textContent = `${job.completed_slices || 0} / ${job.total_slices || 0} slices (${job.progress_pct || 0}%)`;
+      document.getElementById("huntAlertsPill").textContent = `Alerts: ${job.alerts_count || 0}`;
+      document.getElementById("huntFindingsPill").textContent = `Findings: ${job.findings_count || 0}`;
+      document.getElementById("huntErrorsPill").textContent = `Errors: ${job.errors_count || 0}`;
+
+      const findings = job.findings || [];
+      if (!findings.length) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:26px;">${job.status === "running" ? "Scanning Splunk slices on local Foundation-Sec H100 — findings will stream here live..." : "No suspicious findings detected in this hunt run."}</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = findings.map((f, idx) => {
+        const outCls = f.outcome === "alert" ? "pill-red" : f.outcome === "error" ? "pill-amber" : "pill-slate";
+        const sev = f.severity || (f.outcome === "error" ? "LOW" : "MEDIUM");
+        const summary = f.title || f.error || (f.advisory && f.advisory.summary) || "—";
+        const durSec = f.duration_ms ? `${(f.duration_ms / 1000).toFixed(1)}s` : "—";
+        return `<tr>
+          <td class="mono" style="font-size:11.5px;white-space:nowrap;">${esc(f.slice_earliest)} &rarr; ${esc(f.slice_latest)}</td>
+          <td><strong style="color:#FFFFFF;">${esc(f.ttp_id)}</strong><div style="font-size:11px;color:var(--muted);">${esc(f.agent_name)}</div></td>
+          <td><span class="pill ${outCls}">${esc((f.outcome || "").toUpperCase())}</span></td>
+          <td><span class="sev-badge sev-${esc(sev)}">${esc(sev)}</span></td>
+          <td class="mono">${esc(f.matched_events || 0)}</td>
+          <td style="max-width:360px;">${esc(String(summary).slice(0, 140))}</td>
+          <td class="mono" style="font-size:11.5px;">${esc(durSec)}</td>
+          <td><button class="link-btn" onclick="inspectHuntFinding(${idx})">Inspect &rarr;</button></td>
+        </tr>`;
+      }).join("");
+    }
+
+    async function selectHuntJob(jobId) {
+      if (!jobId) return;
+      selectedHuntJobId = jobId;
+      try {
+        const r = await fetch(`/hunt/status/${encodeURIComponent(jobId)}?include_findings=true`);
+        if (r.ok) {
+          selectedHuntJobDetail = await r.json();
+          renderHuntOverview();
+        }
+      } catch (_) {}
+    }
+
+    function inspectHuntFinding(idx) {
+      const findings = (selectedHuntJobDetail && selectedHuntJobDetail.findings) || [];
+      const f = findings[idx];
+      if (!f) return;
+      const panel = document.getElementById("huntFindingDetail");
+      panel.classList.remove("hidden");
+      const adv = f.advisory || null;
+      document.getElementById("hfTitle").textContent = `${f.ttp_id} (${f.slice_earliest} -> ${f.slice_latest}) — ${f.title || f.outcome.toUpperCase()}`;
+      document.getElementById("hfSummary").textContent = adv ? (adv.attacker_activity || adv.summary || "—") : (f.error || "No advisory payload recorded.");
+      document.getElementById("hfEvidence").textContent = adv ? JSON.stringify(adv.evidence || {}, null, 2) : (f.error || "—");
+      document.getElementById("hfRemediation").textContent = adv ? formatRemediationCli(adv) : "# No remediation commands for this record.";
+      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    async function startHunt() {
+      const msg = document.getElementById("hunterActionMsg");
+      const selectedAgents = Array.from(document.querySelectorAll(".hunt-agent-cb:checked")).map(cb => cb.value);
+      if (!selectedAgents.length) {
+        msg.textContent = "Select at least one hunting agent.";
+        return;
+      }
+      const lookback = document.getElementById("huntLookback").value || "24";
+      const slice = document.getElementById("huntSlice").value || "2";
+      msg.textContent = "Starting hunt job...";
+      try {
+        const r = await fetch(`/hunt/start?agents=${encodeURIComponent(selectedAgents.join(","))}&lookback_hours=${encodeURIComponent(lookback)}&slice_hours=${encodeURIComponent(slice)}`, { method: "POST" });
+        const d = await r.json();
+        if (!r.ok) {
+          msg.textContent = d.detail || `Error ${r.status}`;
+        } else {
+          msg.textContent = `Started ${d.job.job_id} (${d.job.total_slices} slices).`;
+          selectedHuntJobId = d.job.job_id;
+          await loadHuntOverview();
+        }
+      } catch (e) {
+        msg.textContent = `Start failed: ${e.message}`;
+      }
+    }
+
+    async function stopHunt() {
+      const msg = document.getElementById("hunterActionMsg");
+      const activeId = huntOverview && huntOverview.active_job_id;
+      if (!activeId) { msg.textContent = "No active hunt running."; return; }
+      msg.textContent = `Stopping ${activeId}...`;
+      try {
+        const r = await fetch(`/hunt/stop/${encodeURIComponent(activeId)}`, { method: "POST" });
+        const d = await r.json();
+        msg.textContent = d.stop_requested ? `Stop requested for ${activeId} (will halt after current GPU slice).` : `Could not stop ${activeId}.`;
+        await loadHuntOverview();
+      } catch (e) {
+        msg.textContent = `Stop failed: ${e.message}`;
+      }
+    }
+
+    async function saveHuntSchedule() {
+      const msg = document.getElementById("hunterActionMsg");
+      const enabled = document.getElementById("schedEnabled").checked;
+      const hour_ist = parseInt(document.getElementById("schedHour").value, 10);
+      const lookback_hours = parseInt(document.getElementById("schedLookback").value, 10);
+      const agents = Array.from(document.querySelectorAll(".hunt-agent-cb:checked")).map(cb => cb.value);
+      msg.textContent = "Saving daily schedule...";
+      try {
+        const r = await fetch("/hunt/schedule", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled, hour_ist, minute_ist: 0, lookback_hours, slice_hours: 2, agents: agents.length ? agents : ["UC-27", "UC-28", "UC-29"] })
+        });
+        const d = await r.json();
+        if (r.ok) {
+          scheduleDirty = false;
+          msg.textContent = d.enabled ? `Daily schedule saved — Next run: ${d.next_run_ist}` : "Daily schedule paused.";
+          await loadHuntOverview();
+        } else {
+          msg.textContent = d.detail || "Failed to save schedule.";
+        }
+      } catch (e) {
+        msg.textContent = `Save failed: ${e.message}`;
+      }
+    }
+
     async function refreshAll(showSpin) {
       const liveText = document.getElementById("liveStatusText");
       if (showSpin) liveText.textContent = "Refreshing...";
@@ -1783,11 +2209,16 @@
       } catch (e) {
         liveText.textContent = "Reconnecting...";
       }
+      loadHuntOverview();
     }
 
     window.addEventListener("DOMContentLoaded", () => {
       updateClock();
       setInterval(updateClock, 1000);
+      ["schedEnabled", "schedHour", "schedLookback"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("change", () => { scheduleDirty = true; });
+      });
       refreshAll(false);
       setInterval(() => refreshAll(false), 15000);
     });

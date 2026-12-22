@@ -9,9 +9,11 @@ from typing import Optional
 from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.responses import PlainTextResponse
 from app.agents import ALL_AGENTS
+from app.long_hunt_worker import LongRunningThreatHunter
 from app.models import SplunkWebhookPayload
 from app.splunk_client import SplunkMCPClient
 from app.llm_client import BedrockLLMClient, VLLMClient
+from app.threat_intel import get_offline_threat_intel
 
 AGENT_TTP_ID = os.getenv("AGENT_TTP_ID", "ST-TTP-1").upper()
 AGENT_MAP = {cls.ttp_id: cls for cls in ALL_AGENTS}
@@ -37,6 +39,8 @@ BEDROCK_REGION = os.getenv("BEDROCK_REGION", "us-east-1")
 LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.1"))
 LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "1400"))
 LLM_RETRIES = int(os.getenv("LLM_RETRIES", "2"))
+LLM_TIMEOUT_SECONDS = float(os.getenv("LLM_TIMEOUT_SECONDS", "600"))
+HUNT_SLICE_SLEEP_SECONDS = float(os.getenv("HUNT_SLICE_SLEEP_SECONDS", "5"))
 
 splunk_client = SplunkMCPClient(
     base_url=SPLUNK_MCP_URL,
@@ -61,10 +65,16 @@ else:
         temperature=LLM_TEMPERATURE,
         max_tokens=LLM_MAX_TOKENS,
         retries=LLM_RETRIES,
+        timeout=LLM_TIMEOUT_SECONDS,
     )
 
 agent_cls = AGENT_MAP[AGENT_TTP_ID]
 agent = agent_cls(splunk_client, llm_client)
+long_hunter = LongRunningThreatHunter(
+    splunk_client=splunk_client,
+    llm_client=llm_client,
+    slice_sleep_seconds=HUNT_SLICE_SLEEP_SECONDS,
+)
 
 INDEX_OVERRIDES = {
     "index=network": ("SPLUNK_INDEX_NETWORK", "network"),
@@ -170,3 +180,47 @@ def receive_splunk_webhook(
         "status": status.model_dump(),
         "advisory": advisory.model_dump() if advisory else None,
     }
+
+
+@app.get("/threat-intel/status")
+def threat_intel_status():
+    """Return loaded offline air-gapped open-source threat intelligence feed counts."""
+    return get_offline_threat_intel().summary()
+
+
+@app.post("/hunt/start")
+def start_long_hunt(
+    agents: str = Query(default="UC-27,UC-28,UC-29", description="Comma-separated agent TTP IDs"),
+    lookback_hours: int = Query(default=24, ge=1, le=720),
+    slice_hours: int = Query(default=2, ge=1, le=24),
+):
+    """Start a non-blocking, multi-hour background threat hunt paced for a single H100 GPU."""
+    agent_list = [a.strip().upper() for a in agents.split(",") if a.strip()]
+    try:
+        job = long_hunter.start_job(
+            agent_ids=agent_list,
+            lookback_hours=lookback_hours,
+            slice_hours=slice_hours,
+        )
+        return {"started": True, "job": job}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/hunt/jobs")
+def list_hunt_jobs(limit: int = Query(default=20, ge=1, le=100)):
+    return {"jobs": long_hunter.store.list_jobs(limit=limit)}
+
+
+@app.get("/hunt/status/{job_id}")
+def get_hunt_status(job_id: str, include_findings: bool = Query(default=True)):
+    job = long_hunter.store.get_job(job_id, include_findings=include_findings)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Hunt job {job_id} not found")
+    return job
+
+
+@app.post("/hunt/stop/{job_id}")
+def stop_hunt_job(job_id: str):
+    stopped = long_hunter.stop_job(job_id)
+    return {"job_id": job_id, "stop_requested": stopped}

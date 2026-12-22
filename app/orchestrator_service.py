@@ -18,10 +18,12 @@ from pydantic import BaseModel
 from app.agents import ALL_AGENTS
 from app.agent_factory import AgentFactory, DynamicAgentSpec, DynamicRuntimeAgent
 from app.llm_client import BedrockLLMClient, VLLMClient
+from app.long_hunt_worker import DailyHuntScheduler, LongRunningThreatHunter
 from app.models import AgentAdvisory, AgentRunStatus, ScanResponse, SplunkWebhookPayload, utc_now_iso
 from app.splunk_alerts_sync import SplunkAlertSyncer
 from app.splunk_client import SplunkMCPClient
 from app.store import AdvisoryStore
+from app.threat_intel import get_offline_threat_intel
 
 ENVIRONMENT_NAME = os.getenv("ENVIRONMENT_NAME", "aws-eks-poc")
 DEPLOYMENT_PHASE = os.getenv("DEPLOYMENT_PHASE", "PHASE_1_ADVISORY_ONLY")
@@ -76,6 +78,25 @@ llm_client = (
 )
 agent_factory = AgentFactory(llm_client=llm_client, splunk_client=splunk_client)
 alert_syncer = SplunkAlertSyncer()
+
+# Dedicated long-timeout clients for multi-hour single-H100 autonomous threat hunting
+HUNT_LLM_TIMEOUT = float(os.getenv("HUNT_LLM_TIMEOUT_SECONDS", "600"))
+HUNT_SPLUNK_TIMEOUT = int(os.getenv("HUNT_SPLUNK_TIMEOUT_SECONDS", "120"))
+HUNT_SLICE_SLEEP = float(os.getenv("HUNT_SLICE_SLEEP_SECONDS", "5"))
+hunt_splunk_client = SplunkMCPClient(base_url=SPLUNK_MCP_URL, token=SPLUNK_TOKEN, timeout=HUNT_SPLUNK_TIMEOUT, verify_ssl=SPLUNK_VERIFY_SSL)
+hunt_llm_client = (
+    BedrockLLMClient(model=LLM_MODEL, region=BEDROCK_REGION)
+    if LLM_PROVIDER == "bedrock"
+    else VLLMClient(base_url=LLM_BASE_URL, api_key=LLM_API_KEY, model=LLM_MODEL, timeout=HUNT_LLM_TIMEOUT, retries=3)
+)
+long_hunter = LongRunningThreatHunter(
+    splunk_client=hunt_splunk_client,
+    llm_client=hunt_llm_client,
+    slice_sleep_seconds=HUNT_SLICE_SLEEP,
+    on_advisory=store.save_advisory,
+)
+daily_hunt_scheduler = DailyHuntScheduler(long_hunter)
+daily_hunt_scheduler.start()
 
 STATIC_INDEX = Path(__file__).resolve().parent / "static" / "index.html"
 _metrics = {"webhooks_received": 0, "webhooks_deduped": 0, "webhooks_completed": 0, "webhooks_failed": 0}
@@ -381,3 +402,87 @@ def update_advisory(advisory_id: str, body: StatusUpdate):
     if not store.update_advisory_status(advisory_id, body.status, body.note):
         raise HTTPException(status_code=404, detail=f"Advisory {advisory_id} not found")
     return {"advisory_id": advisory_id, "status": body.status}
+
+
+class HuntScheduleUpdate(BaseModel):
+    enabled: Optional[bool] = None
+    hour_ist: Optional[int] = None
+    minute_ist: Optional[int] = None
+    lookback_hours: Optional[int] = None
+    slice_hours: Optional[int] = None
+    agents: Optional[List[str]] = None
+
+
+@app.get("/threat-intel/status")
+def orchestrator_threat_intel_status():
+    return get_offline_threat_intel().summary()
+
+
+@app.get("/hunt/overview")
+def hunt_overview(limit: int = Query(default=15, ge=1, le=50)):
+    jobs = long_hunter.store.list_jobs(limit=limit)
+    active_id = long_hunter.active_job_id()
+    active_job = long_hunter.store.get_job(active_id, include_findings=True) if active_id else None
+    latest_job = (
+        active_job
+        if active_job
+        else (long_hunter.store.get_job(jobs[0]["job_id"], include_findings=True) if jobs else None)
+    )
+    sched = long_hunter.store.get_schedule()
+    sched["next_run_ist"] = daily_hunt_scheduler.next_run_label()
+    return {
+        "active_job_id": active_id,
+        "active_job": active_job,
+        "latest_job": latest_job,
+        "jobs": jobs,
+        "schedule": sched,
+        "threat_intel": get_offline_threat_intel().summary(),
+    }
+
+
+@app.post("/hunt/start")
+def orchestrator_hunt_start(
+    agents: str = Query(default="UC-27,UC-28,UC-29"),
+    lookback_hours: int = Query(default=24, ge=1, le=720),
+    slice_hours: int = Query(default=2, ge=1, le=24),
+):
+    agent_list = [a.strip().upper() for a in agents.split(",") if a.strip()]
+    try:
+        job = long_hunter.start_job(
+            agent_ids=agent_list,
+            lookback_hours=lookback_hours,
+            slice_hours=slice_hours,
+        )
+        return {"started": True, "job": job}
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/hunt/stop/{job_id}")
+def orchestrator_hunt_stop(job_id: str):
+    stopped = long_hunter.stop_job(job_id)
+    return {"job_id": job_id, "stop_requested": stopped}
+
+
+@app.get("/hunt/status/{job_id}")
+def orchestrator_hunt_status(job_id: str, include_findings: bool = Query(default=True)):
+    job = long_hunter.store.get_job(job_id, include_findings=include_findings)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Hunt job {job_id} not found")
+    return job
+
+
+@app.post("/hunt/schedule")
+def orchestrator_hunt_schedule(body: HuntScheduleUpdate):
+    sched = long_hunter.store.update_schedule(
+        enabled=body.enabled,
+        hour_ist=body.hour_ist,
+        minute_ist=body.minute_ist,
+        lookback_hours=body.lookback_hours,
+        slice_hours=body.slice_hours,
+        agents=body.agents,
+    )
+    sched["next_run_ist"] = daily_hunt_scheduler.next_run_label()
+    return sched
