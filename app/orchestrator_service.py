@@ -33,7 +33,7 @@ LLM_MODEL = os.getenv("LLM_MODEL", "amazon.nova-lite-v1:0")
 LLM_API_KEY = os.getenv("LLM_API_KEY", "EMPTY")
 BEDROCK_REGION = os.getenv("BEDROCK_REGION", "us-east-1")
 SPLUNK_MCP_URL = os.getenv("SPLUNK_MCP_URL", "http://localhost:8090/mcp")
-SPLUNK_TOKEN = os.getenv("SPLUNK_TOKEN", "") or os.getenv("SPLUNK_MCP_TOKEN", "")
+SPLUNK_TOKEN = os.getenv("SPLUNK_TOKEN", "") or os.getenv("SPLUNK_MCP_TOKEN", "") or os.getenv("SPLUNK_REST_TOKEN", "")
 SPLUNK_VERIFY_SSL = os.getenv("SPLUNK_MCP_VERIFY_SSL", "false").lower() == "true"
 AGENT_TIMEOUT = float(os.getenv("AGENT_TIMEOUT_SECONDS", "90"))
 MAX_WORKERS = int(os.getenv("ORCHESTRATOR_MAX_WORKERS", "6"))
