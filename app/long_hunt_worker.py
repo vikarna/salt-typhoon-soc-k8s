@@ -206,7 +206,7 @@ class HuntStore:
         error: str = "",
     ) -> None:
         severity = (advisory_dict or {}).get("severity", "")
-        title = (advisory_dict or {}).get("title", "")
+        title = (advisory_dict or {}).get("summary", "") or (advisory_dict or {}).get("title", "")
         with self._lock, self._conn() as conn:
             conn.execute(
                 """

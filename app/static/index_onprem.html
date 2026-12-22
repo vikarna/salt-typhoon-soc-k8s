@@ -1234,9 +1234,9 @@
       { id:"UC-20", domain:"FTD / FMC", filterDomain:"FTD / FMC", title:"Firewall Connection Limit & CPU Exhaustion", mitre:"T1499.002" },
       { id:"UC-26", domain:"Identity / ISE", filterDomain:"Identity & Talos", title:"Multi-Account Auth Anomaly Across ISE/Routers", mitre:"T1110.003" },
       { id:"AEGIS", domain:"Aegis Talos/MISP", filterDomain:"Identity & Talos", title:"Cisco Talos -> Jio MISP Threat Feed Detection", mitre:"T1071, T1583" },
-      { id:"UC-27", domain:"Threat Hunting", filterDomain:"Threat Hunting", title:"External Perimeter & Offline Threat-Intel Hunter", mitre:"T1595, T1110, T1071" },
-      { id:"UC-28", domain:"Threat Hunting", filterDomain:"Threat Hunting", title:"Multi-Device Behavioral & Signature Hunter", mitre:"T1059, T1070, T1098, T1562" },
-      { id:"UC-29", domain:"Threat Hunting", filterDomain:"Threat Hunting", title:"Cross-Device Kill-Chain & Lateral Movement Hunter", mitre:"T1021, T1078, T1041" }
+      { id:"UC-27", domain:"Threat Hunting", filterDomain:"Threat Hunting", title:"External Perimeter & Offline Threat-Intel Hunter", mitre:"T1190, T1110, T1078, T1071" },
+      { id:"UC-28", domain:"Threat Hunting", filterDomain:"Threat Hunting", title:"Multi-Device Behavioral & Signature Hunter", mitre:"T1059, T1136, T1562, T1040, T1611, T1190" },
+      { id:"UC-29", domain:"Threat Hunting", filterDomain:"Threat Hunting", title:"Cross-Device Kill-Chain & Lateral Movement Hunter", mitre:"T1021, T1078, T1046, T1595" }
     ];
 
     const DOMAIN_STYLE = {
@@ -1292,8 +1292,14 @@
       if (low.includes("|") && (low.includes("cli_rollback") || low.includes("ise_revoke") || low.includes("acl_block"))) return true;
       return [
         "exact cisco ios", "exact device", "cli_rollback | ise_revoke",
-        "exact host/device names", "exact usernames observed", "cisco ise api commands"
+        "exact host/device names", "exact usernames observed", "cisco ise api commands",
+        "example.com", "ops_tmp", "198.51.100."
       ].some(p => low.includes(p));
+    }
+
+    function firstScalar(val) {
+      if (Array.isArray(val)) return String(val.find(x => x && !String(x).startsWith("...")) || "").trim();
+      return String(val || "").split(",")[0].trim();
     }
 
     function extractBestDeviceAndUser(adv) {
@@ -1303,14 +1309,14 @@
       let usr = (adv.invoking_users || []).find(u => !isPlaceholderText(u)) || "";
       for (const item of samples) {
         if (item && typeof item === "object") {
-          if (!dev) dev = item.host || item.dest || item.dvc || item.NetworkDeviceName || "";
+          if (!dev) dev = firstScalar(item.target_device || item.targets || item.sample_devices || item.host || item.dest || item.dvc || item.NetworkDeviceName || item.actor_ip || item.src_ip);
           if (!usr) {
-            const u = item.user || item.users || item.UserName || item.src_user || "";
-            usr = Array.isArray(u) ? (u[0] || "") : String(u).split(",")[0].trim();
+            const u = firstScalar(item.actor_user || item.user || item.users || item.UserName || item.src_user);
+            if (u && u.toLowerCase() !== "unknown") usr = u;
           }
         }
       }
-      return { dev: dev || "affected-router", usr: usr || "suspect_user" };
+      return { dev: dev || "affected-device", usr: usr || "suspect_user" };
     }
 
     function fallbackRemediationCli(adv) {
@@ -1332,7 +1338,10 @@
         "UC-18": `! [ACL_BLOCK] Target: ${dev}\n! Add C2 IOC IP/Domain to Cisco FMC Security Intelligence Block List\nPOST /api/fmc_config/v1/domain/default/object/networkgroups/C2_BLOCKLIST`,
         "UC-19": `! [ISE_REVOKE] Target: cisco-ise-pan\n! Suspend account '${usr}' in Cisco ISE & terminate active TACACS+ / router VTY sessions\nPUT /ers/config/internaluser/name/${usr}  {"InternalUser": {"enabled": false}}\n\n! [CLI_ROLLBACK] Target: ${dev}\nshow users\nclear line vty all`,
         "UC-20": `! [ACL_BLOCK] Target: ${dev}\nconfigure terminal\npolicy-map global_policy\n class inspection_default\n  set connection conn-max 5000 embryonic-conn-max 500\nend`,
-        "UC-26": `! [ISE_REVOKE] Target: cisco-ise-pan\n! Quarantine offending source via Cisco ISE ANC & lock targeted account '${usr}'\nPUT /ers/config/ancendpoint/apply  {"OperationAdditionalData": {"additionalData": [{"name": "policyName", "value": "Quarantine"}]}}`
+        "UC-26": `! [ISE_REVOKE] Target: cisco-ise-pan\n! Quarantine offending source via Cisco ISE ANC & lock targeted account '${usr}'\nPUT /ers/config/ancendpoint/apply  {"OperationAdditionalData": {"additionalData": [{"name": "policyName", "value": "Quarantine"}]}}`,
+        "UC-27": `! [ACL_BLOCK] Target: ${dev}\n! Block offending external source IP(s) on perimeter firewall / edge ACL (IPv4 or IPv6)\n! Audit active sessions and authentication logs for '${usr}'`,
+        "UC-28": `! [CLI_ROLLBACK] Target: ${dev}\n! Audit and roll back unauthorized privileged/persistence activity by '${usr}' on ${dev}\n! Verify guestshell/EEM/logging (network) or shells/authorized_keys/RBAC (Linux/K8s)`,
+        "UC-29": `! [ACL_BLOCK] Target: ${dev}\n! Isolate lateral-movement actor touching ${dev} and revoke active sessions for '${usr}'\n! Restrict VTY/SSH management to approved jump hosts and review full cross-device timeline`
       };
       return map[tid] || `! [ACL_BLOCK] Target: ${dev}\n! Isolate affected device '${dev}' and inspect active sessions for '${usr}'\nshow users\nshow logging last 50\nshow archive config differences`;
     }
@@ -1349,8 +1358,8 @@
           lines.push(`$ ${item}`);
           return;
         }
-        const host = item.host || item.dest || item.dvc || (adv.affected_devices && adv.affected_devices[0]) || "unknown-host";
-        const rawUser = item.user || item.users || item.src_user || item.acct || item.username || "";
+        const host = firstScalar(item.target_device || item.targets || item.sample_devices || item.host || item.dest || item.dvc || item.actor_ip || item.src_ip) || (adv.affected_devices && adv.affected_devices[0]) || "unknown-host";
+        const rawUser = item.actor_user || item.user || item.users || item.src_user || item.acct || item.username || "";
         const user = Array.isArray(rawUser) ? rawUser.slice(0, 4).join(", ") : String(rawUser);
         const ts = item._time || item.timestamp || "";
         const headerParts = [];
@@ -1537,10 +1546,10 @@
         const whCount = (healthData.db_counts && healthData.db_counts.webhooks) || 0;
         document.getElementById("kpiRules").textContent = totalAgents;
         document.getElementById("navAgentCount").textContent = totalAgents;
-        document.getElementById("kpiRulesSub").textContent = dynCount ? `17 built-in + ${dynCount} dynamic` : "Event-driven */5m";
+        document.getElementById("kpiRulesSub").textContent = dynCount ? `${BUILTIN_AGENTS.length} built-in + ${dynCount} dynamic` : "Event-driven */5m + Daily Hunt";
         document.getElementById("kpiGovernance").textContent =
           (healthData.phase || "").includes("PHASE_1") ? "Phase 1 Read-Only" : (healthData.phase || "Phase 1 Read-Only");
-        document.getElementById("covBuiltin").textContent = "17 Built-in";
+        document.getElementById("covBuiltin").textContent = `${BUILTIN_AGENTS.length} Built-in`;
         document.getElementById("covDynamic").textContent = `${dynCount} Dynamic`;
         document.getElementById("covWebhooks").textContent = `${whCount} Webhooks Received`;
         document.getElementById("covModel").textContent = `Model: ${healthData.llm_model || "Foundation-Sec-8B-Instruct"}`;
@@ -1722,7 +1731,7 @@
 
     /* TAB 2: DOMAIN DONUT + COVERAGE TABLE */
     function renderDomainDonut() {
-      const domains = ["Salt Typhoon", "IP / MPLS", "ACI / NX-OS", "FTD / FMC", "Identity & Talos"];
+      const domains = ["Salt Typhoon", "IP / MPLS", "ACI / NX-OS", "FTD / FMC", "Identity & Talos", "Threat Hunting"];
       const counts = {};
       domains.forEach(d => { counts[d] = 0; });
       const active = getActiveIncidents().filter(a => a.status !== "dismissed");

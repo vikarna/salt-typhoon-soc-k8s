@@ -17,6 +17,10 @@ _PLACEHOLDER_PATTERNS = (
     "placeholder",
     "<device>",
     "<target_device>",
+    "example.com",
+    "ops_tmp",
+    "198.51.100.",
+    "no monitor capture cap1",
 )
 
 _VALID_SEVERITIES = {"CRITICAL", "HIGH", "MEDIUM", "LOW"}
@@ -220,6 +224,21 @@ def _is_placeholder(text: str) -> bool:
     return any(p in low for p in _PLACEHOLDER_PATTERNS)
 
 
+def _add_entity(bucket: List[str], val: Any, skip_unknown: bool = False) -> None:
+    if isinstance(val, list):
+        for item in val:
+            _add_entity(bucket, item, skip_unknown=skip_unknown)
+    elif isinstance(val, str):
+        for part in val.split(","):
+            p = part.strip()
+            if not p or p.startswith("..."):
+                continue
+            if skip_unknown and p.lower() in ("unknown", "none", "null", "n/a"):
+                continue
+            if p not in bucket:
+                bucket.append(p)
+
+
 def _extract_telemetry_entities(user_payload: str) -> Tuple[List[str], List[str]]:
     hosts: List[str] = []
     users: List[str] = []
@@ -229,21 +248,10 @@ def _extract_telemetry_entities(user_payload: str) -> Tuple[List[str], List[str]
         for ev in events:
             if not isinstance(ev, dict):
                 continue
-            for k in ("host", "dest", "dvc", "NetworkDeviceName", "device"):
-                v = ev.get(k)
-                if isinstance(v, str) and v.strip() and v.strip() not in hosts:
-                    hosts.append(v.strip())
-            for k in ("user", "users", "src_user", "UserName", "acct", "username"):
-                v = ev.get(k)
-                if isinstance(v, list):
-                    for item in v:
-                        if isinstance(item, str) and item.strip() and item.strip() not in users:
-                            users.append(item.strip())
-                elif isinstance(v, str) and v.strip():
-                    for part in v.split(","):
-                        p = part.strip()
-                        if p and p not in users:
-                            users.append(p)
+            for k in ("target_device", "targets", "sample_devices", "host", "dest", "dvc", "NetworkDeviceName", "device", "actor_ip", "src_ip"):
+                _add_entity(hosts, ev.get(k), skip_unknown=True)
+            for k in ("actor_user", "user", "users", "src_user", "UserName", "acct", "username"):
+                _add_entity(users, ev.get(k), skip_unknown=True)
     except Exception:
         pass
     return hosts[:5], users[:5]
@@ -508,6 +516,43 @@ def _default_remediation_actions(ttp_id: str, devices: List[str], users: List[st
                 requires_human_approval=True,
             ),
         ],
+        "UC-27": [
+            Phase2Action(
+                target_device=dev,
+                action_type="ACL_BLOCK",
+                payload_or_cli=[
+                    f"! Block offending external source IP(s) targeting {dev} on perimeter firewall / edge ACL",
+                    "! For IPv4: deny ip host <OFFENDING_SRC_IP> any log",
+                    "! For IPv6: ipv6 access-list PERIMETER_BLOCK -> deny ipv6 host <OFFENDING_SRC_IPV6> any log",
+                    f"! Review active sessions and auth logs for account '{usr}'",
+                ],
+                requires_human_approval=True,
+            ),
+        ],
+        "UC-28": [
+            Phase2Action(
+                target_device=dev,
+                action_type="CLI_ROLLBACK",
+                payload_or_cli=[
+                    f"! Inspect and roll back unauthorized privileged/persistence activity by '{usr}' on {dev}",
+                    "! Network device: verify guestshell, EEM applets, monitor sessions, and logging host config",
+                    "! Linux/K8s host: audit /etc/shadow, authorized_keys, running shells, and kubectl RBAC bindings",
+                ],
+                requires_human_approval=True,
+            ),
+        ],
+        "UC-29": [
+            Phase2Action(
+                target_device=dev,
+                action_type="ACL_BLOCK",
+                payload_or_cli=[
+                    f"! Isolate lateral-movement actor touching {dev} and terminate active sessions for '{usr}'",
+                    "! Restrict management VTY/SSH access to approved jump hosts and revoke compromised credentials in ISE/PAM",
+                    f"! Audit full cross-device timeline in Splunk for affected hosts: {', '.join(devices[:3]) or dev}",
+                ],
+                requires_human_approval=True,
+            ),
+        ],
     }
 
     if tid in templates:
@@ -528,10 +573,23 @@ def _default_remediation_actions(ttp_id: str, devices: List[str], users: List[st
     ]
 
 
+def _has_ungrounded_leak(text: str, user_payload: str) -> bool:
+    low = (text or "").lower()
+    payload_low = (user_payload or "").lower()
+    for token in ("ops_tmp", "198.51.100.10", "no monitor capture cap1", "tftp://198.51.100."):
+        if token in low and token not in payload_low:
+            return True
+    return False
+
+
 def _sanitize_advisory(adv: AgentAdvisory, ttp_id: str, user_payload: str) -> AgentAdvisory:
     tel_hosts, tel_users = _extract_telemetry_entities(user_payload)
+    payload_low = (user_payload or "").lower()
 
-    clean_devices = [d for d in (adv.affected_devices or []) if not _is_placeholder(d)]
+    clean_devices = [
+        d for d in (adv.affected_devices or [])
+        if not _is_placeholder(d) and not (d.strip() == "10.58.3.57" and "10.58.3.57" not in payload_low)
+    ]
     if not clean_devices and tel_hosts:
         clean_devices = tel_hosts
     adv.affected_devices = clean_devices
@@ -541,10 +599,23 @@ def _sanitize_advisory(adv: AgentAdvisory, ttp_id: str, user_payload: str) -> Ag
         clean_users = tel_users
     adv.invoking_users = clean_users
 
+    if _has_ungrounded_leak(adv.attacker_activity, user_payload):
+        dev_str = ", ".join(clean_devices[:3]) or "observed devices"
+        usr_str = ", ".join(clean_users[:3]) or "observed accounts"
+        adv.attacker_activity = (
+            f"{ttp_id} ({adv.agent_name}) detected suspicious activity involving {dev_str} "
+            f"(accounts: {usr_str}). Inspect the raw Splunk evidence below for full event details."
+        )
+    if _has_ungrounded_leak(adv.summary, user_payload):
+        dev_str = ", ".join(clean_devices[:2]) or "observed devices"
+        adv.summary = f"{ttp_id}: Suspicious activity detected on {dev_str}."
+
     valid_actions: List[Phase2Action] = []
     for act in adv.recommended_phase2_actions or []:
         act_type = (act.action_type or "").strip()
         target = (act.target_device or "").strip()
+        if target == "10.58.3.57" and "10.58.3.57" not in payload_low:
+            target = ""
         cmds = [c.strip() for c in (act.payload_or_cli or []) if isinstance(c, str) and not _is_placeholder(c)]
         if _is_placeholder(act_type) or not cmds:
             continue
@@ -567,30 +638,28 @@ def _sanitize_advisory(adv: AgentAdvisory, ttp_id: str, user_payload: str) -> Ag
 
 
 def _build_prompt(user_payload: str, ttp_id: str, agent_name: str, mitre: List[str]) -> str:
-    example_json = {
+    schema_template = {
         "ttp_id": ttp_id,
         "agent_name": agent_name,
-        "severity": "CRITICAL",
-        "confidence": 0.95,
+        "severity": "CRITICAL | HIGH | MEDIUM | LOW",
+        "confidence": 0.85,
         "is_false_positive": False,
         "false_positive_reason": None,
-        "summary": "Unauthorized router configuration dump detected on core PE router.",
-        "attacker_activity": "Account ops_tmp ran show running-config and copy running-config tftp://198.51.100.10/cfg on 10.58.3.57.",
-        "business_impact": "Exposes BGP peering credentials, TACACS+ keys, and core routing topology.",
-        "detection_narrative": "Correlated Cisco ISE TACACS+ command accounting with non-NMS egress flow telemetry.",
-        "containment_summary": "Block unauthorized TFTP/NETCONF egress on the router and revoke the invoking account in Cisco ISE.",
+        "summary": "One-sentence summary grounded strictly in the observed Splunk events below.",
+        "attacker_activity": "Exact source IPs, target devices, accounts, and commands/events observed in the telemetry below.",
+        "business_impact": "Operational and security impact specific to the affected devices.",
+        "detection_narrative": "How the observed events and offline threat intelligence correlate.",
+        "containment_summary": "Concise recommended containment steps for the observed devices and accounts.",
         "mitre_techniques": mitre,
-        "affected_devices": ["10.58.3.57"],
-        "invoking_users": ["ops_tmp"],
+        "affected_devices": ["<real host, target_device, or IP from telemetry>"],
+        "invoking_users": ["<real username from telemetry, or empty list if none>"],
         "recommended_phase2_actions": [
             {
-                "target_device": "10.58.3.57",
-                "action_type": "CLI_ROLLBACK",
+                "target_device": "<real device from telemetry>",
+                "action_type": "ACL_BLOCK",
                 "payload_or_cli": [
-                    "configure terminal",
-                    "no monitor capture CAP1",
-                    "end",
-                    "write memory",
+                    "<concrete command 1 tailored to the observed device/IP/user>",
+                    "<concrete command 2>"
                 ],
                 "requires_human_approval": True,
             }
@@ -599,13 +668,13 @@ def _build_prompt(user_payload: str, ttp_id: str, agent_name: str, mitre: List[s
     return (
         f"You are analyzing LIVE Splunk telemetry retrieved via Splunk MCP for {ttp_id} ({agent_name}, MITRE {mitre}).\n"
         f"Strict Rules:\n"
-        f"1. Replace ALL values in the example below with real hosts, IPs, ports, commands, and users from the LIVE SPLUNK TELEMETRY.\n"
-        f"2. For action_type, pick ONE single value from: CLI_ROLLBACK, ISE_REVOKE, ACL_BLOCK, LOGGING_RESTORE (never output pipe-separated lists).\n"
-        f"3. For payload_or_cli, output concrete, runnable Cisco IOS/IOS-XR CLI or Cisco ISE ERS API commands tailored to the observed device and user. NEVER output generic descriptions or placeholders.\n"
+        f"1. Base EVERY field strictly on the LIVE SPLUNK TELEMETRY below. NEVER invent IPs, usernames, domains (no example.com), or commands not supported by the telemetry.\n"
+        f"2. For action_type, pick ONE single value from: CLI_ROLLBACK, ISE_REVOKE, ACL_BLOCK, LOGGING_RESTORE.\n"
+        f"3. payload_or_cli MUST be a JSON array of strings (List[str]), with concrete device-appropriate CLI or API commands tailored to the observed hosts/IPs/users.\n"
         f"4. Every recommended_phase2_actions item MUST have requires_human_approval=true (Phase 1 is strictly read-only advisory).\n"
-        f"5. If telemetry indicates authorized maintenance, set is_false_positive=true and explain.\n"
-        f"6. Return ONLY valid JSON matching this format (no markdown fences, no commentary):\n"
-        f"{json.dumps(example_json, indent=2)}\n\n"
+        f"5. If telemetry indicates benign scanner noise or authorized NMS/maintenance automation, set is_false_positive=true and explain why.\n"
+        f"6. Return ONLY valid JSON matching this schema (no markdown fences, no commentary):\n"
+        f"{json.dumps(schema_template, indent=2)}\n\n"
         f"LIVE SPLUNK TELEMETRY & CORRELATED TRACES:\n{user_payload}"
     )
 
