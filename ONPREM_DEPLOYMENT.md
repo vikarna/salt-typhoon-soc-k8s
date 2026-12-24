@@ -1,71 +1,79 @@
 # On-Premise Kubernetes Deployment Guide (Air-Gapped Ready)
 
-Deploy all **17 AI-NetSecOps Agents** (7 Salt Typhoon TTPs + 9 RJIL Customer Use Cases + Aegis Cisco Talos/MISP), the **Event-Driven Splunk Webhook Orchestrator**, and the **On-the-Fly Agent Factory** onto an on-premise Kubernetes cluster (e.g., Reliance Jio VLAN 792 PoC) with **zero code changes or Docker image rebuilds**.
+Deploy all **20 AI-NetSecOps Agents** (17 real-time event-driven agents + 3 autonomous multi-device Threat Hunters `UC-27`–`UC-29` with bundled offline threat intelligence), the **Splunk Webhook Orchestrator**, and the **On-the-Fly Agent Factory** onto an on-premise Kubernetes cluster with **zero runtime internet access**.
 
 ---
 
 ## 1. Prerequisites
 
 ### Kubernetes & Compute
-- On-premise Kubernetes `1.28+` cluster with default `StorageClass` (for the `2Gi` orchestrator PVC) and `kubectl` access.
-- CPU workers: at least `2 vCPU / 4 GiB RAM` free for all 18 pods (17 individual agent pods at `50m CPU / 128Mi RAM` request each + `orchestrator-ui`).
-- On-prem GPU node running an OpenAI-compatible LLM server (e.g., **vLLM** serving `fdtn-ai/Foundation-Sec-8B-Instruct` on `:8000/v1`).
+- On-premise Kubernetes `1.28+` cluster with persistent storage (`StorageClass` PVC or durable `hostPath` at `/var/lib/ai-netsecops/data`) and `kubectl` access.
+- CPU workers: at least `2 vCPU / 4 GiB RAM` free for the 17 agent pods (`50m CPU / 128Mi RAM` request each) + `orchestrator-ui`.
+- On-prem GPU node (1x H100 or equivalent) serving an OpenAI-compatible vLLM endpoint (e.g., `fdtn-ai/Foundation-Sec-8B-Instruct` on `/v1`).
 
 ### Splunk Enterprise / ES
-- Official **Splunk MCP Server `2.0.0`** installed and enabled on the Splunk Search Head / Heavy Forwarder (`:8089/services/mcp`).
-- Indexes created: `network`, `netflow`, `aci`, `firewall`, `dns`, `threat_activity`.
-- CSV lookups uploaded to `$SPLUNK_HOME/etc/apps/search/lookups/` (or `SplunkEnterpriseSecuritySuite/lookups/`):
-  - `network_devices.csv` (`ip,hostname,device_role,site`)
-  - `approved_infra.csv` (`ip,hostname,role`)
-  - `ip_intel.csv` (`ip,threat_key,description`)
-  - `domain_intel.csv` (`domain,threat_key,description`)
+- Official **Splunk MCP Server `2.0.0`** enabled on the Splunk Search Head (`https://<SPLUNK_SH_IP>:8089/services/mcp`).
+- Splunk REST management API reachable on `https://<SPLUNK_SH_IP>:8089` (used both for automatic read-only REST export fallback and Approach 1 Alert Auto-Sync).
+- Indexes populated with device telemetry (`index=*` for `UC-27`–`UC-29`; `network`, `netflow`, `aci`, `firewall`, `dns`, `threat_activity` for the 17 targeted agents).
+- Optional Splunk CSV lookups in `$SPLUNK_HOME/etc/apps/search/lookups/`: `network_devices.csv`, `approved_infra.csv`, `ip_intel.csv`, `domain_intel.csv`.
 
 ### Network / Firewall Rules
-- **K8s Worker Nodes → Splunk MCP:** TCP `8089` (and `8089` REST API if using Approach 1 Alert Auto-Sync).
-- **K8s Worker Nodes → On-Prem GPU vLLM:** TCP `8000`.
-- **Splunk Search Head → K8s Orchestrator NodePort / Ingress:** TCP `<NodePort>` (for event-driven Alert Webhooks).
+- **K8s Worker Nodes → Splunk:** TCP `8089` (MCP + REST API).
+- **K8s Worker Nodes → On-Prem GPU vLLM:** TCP `<VLLM_PORT>` (e.g., `8000` or NodePort `30959`).
+- **Splunk Search Head → K8s Orchestrator NodePort / Ingress:** TCP `<NODEPORT>` (e.g., `30235`) for event-driven Alert Webhooks.
 
 ---
 
-## 2. Mirror the 2 Universal Docker Images
+## 2. Mirror or Build the 2 Universal Docker Images
 
-All 17 agents share a single non-root (`UID 10001`) universal image parameterized by `AGENT_TTP_ID`, so you only mirror **2 images** to your on-prem registry (Harbor, Nexus, or Artifactory):
+You only mirror **2 images** (`linux/amd64`) into your on-prem registry (Harbor, Nexus, or Artifactory).
 
+> **Important:** Always use **`orchestrator-ui-onprem`** (built from `Dockerfile.orchestrator.onprem`), **not** `Dockerfile.orchestrator`. Only `Dockerfile.orchestrator.onprem` bakes in the dark 5-tab production SOC UI (`index_onprem.html`) with the **Threat Hunter** and **Incident History** tabs.
+
+### Option A — Mirror from AWS ECR
 ```bash
 SRC_REG="867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon"
 DST_REG="<YOUR_ONPREM_REGISTRY>/ai-netsecops"
-TAG="2.4.4"
 
-for img in netsecops-agent orchestrator-ui; do
-  docker pull --platform linux/amd64 "${SRC_REG}/${img}:${TAG}"
-  docker tag  "${SRC_REG}/${img}:${TAG}" "${DST_REG}/${img}:${TAG}"
-  docker push "${DST_REG}/${img}:${TAG}"
-done
+docker pull --platform linux/amd64 "${SRC_REG}/orchestrator-ui-onprem:2.7.4"
+docker tag  "${SRC_REG}/orchestrator-ui-onprem:2.7.4" "${DST_REG}/orchestrator-ui-onprem:2.7.4"
+docker push "${DST_REG}/orchestrator-ui-onprem:2.7.4"
+
+docker pull --platform linux/amd64 "${SRC_REG}/netsecops-agent:2.5.3"
+docker tag  "${SRC_REG}/netsecops-agent:2.5.3" "${DST_REG}/netsecops-agent:2.5.3"
+docker push "${DST_REG}/netsecops-agent:2.5.3"
 ```
 
-*(Alternatively, build locally from this repo with `docker build -f Dockerfile.agent -t ${DST_REG}/netsecops-agent:${TAG} .` and `Dockerfile.orchestrator`.)*
-
-Update the `image:` references in `k8s/agents-deployments.yaml` and `k8s/orchestrator-onprem-nodeport.yaml` to point to `${DST_REG}`:
-
+### Option B — Build Locally (Optional Offline Threat Intel Refresh First)
+On an internet-connected build machine, refresh the bundled open-source threat-intel feeds before building:
 ```bash
-sed -i.bak "s|867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon|${DST_REG}|g" \
-  k8s/agents-deployments.yaml k8s/orchestrator-onprem-nodeport.yaml
+python3 scripts/refresh_offline_threat_intel.py
+
+docker build --platform linux/amd64 -f Dockerfile.orchestrator.onprem \
+  -t "${DST_REG}/orchestrator-ui-onprem:2.7.4" .
+
+docker build --platform linux/amd64 -f Dockerfile.agent \
+  -t "${DST_REG}/netsecops-agent:2.5.3" .
+
+docker push "${DST_REG}/orchestrator-ui-onprem:2.7.4"
+docker push "${DST_REG}/netsecops-agent:2.5.3"
 ```
 
-*(If your internal registry requires authentication, create a `docker-registry` pull secret in namespace `ai-netsecops` and add `imagePullSecrets` to the Deployment specs.)*
+Update the `image:` references in `k8s/agents-deployments.yaml` and `k8s/orchestrator-onprem-nodeport.yaml` to point to `${DST_REG}` (and configure `imagePullSecrets` from `k8s/ecr-pull-secret-template.yaml` if required).
 
 ---
 
 ## 3. Configure On-Prem Endpoints & Secrets
 
 ### 3.1 Edit `k8s/configmap-onprem-jio.yaml`
-Update these keys in `k8s/configmap-onprem-jio.yaml`:
+Set these keys accurately:
+- `DEPLOYMENT_PHASE`: `"PHASE_1_ADVISORY_ONLY"`
 - `LLM_PROVIDER`: `"openai_compatible"`
-- `LLM_BASE_URL`: `"http://<GPU_NODE_IP>:8000/v1"`
-- `LLM_MODEL`: `"fdtn-ai/Foundation-Sec-8B-Instruct"` (must match the model name served by vLLM)
-- `SPLUNK_MCP_URL`: `"https://<SPLUNK_HF_OR_SH_IP>:8089/services/mcp"`
-- `SPLUNK_MGMT_URL`: `"https://<SPLUNK_SH_IP>:8089"` *(optional, for Approach 1 Alert Auto-Sync)*
-- `SPLUNK_MCP_VERIFY_SSL`: `"false"` *(set `"true"` once internal CA bundle is mounted)*
+- `LLM_BASE_URL`: `"http://<GPU_NODE_IP>:<VLLM_PORT>/v1"`
+- `LLM_MODEL`: `"fdtn-ai/Foundation-Sec-8B-Instruct"` *(must match vLLM's served model ID)*
+- `SPLUNK_MCP_URL`: `"https://<SPLUNK_SH_IP>:8089/services/mcp"` *(management port `8089`, **no trailing slash**; do not use Splunk Web port `:8000`)*
+- `SPLUNK_MGMT_URL`: `"https://<SPLUNK_SH_IP>:8089"` *(used for REST export fallback & Alert Auto-Sync)*
+- `SPLUNK_MCP_VERIFY_SSL`: `"false"` *(set `"true"` once an internal CA bundle is mounted)*
 - `WEBHOOK_BASE_URL`: `"http://<K8S_NODE_OR_INGRESS_IP>:<NODEPORT>"`
 - `SIMULATOR_URL`: `""` *(keep empty in production)*
 
@@ -75,7 +83,7 @@ kubectl apply -f k8s/namespace.yaml
 
 kubectl -n ai-netsecops create secret generic ai-netsecops-secrets \
   --from-literal=SPLUNK_TOKEN="<OFFICIAL_SPLUNK_MCP_JWT>" \
-  --from-literal=SPLUNK_REST_TOKEN="<SPLUNK_SAVEDSEARCH_SYNC_JWT_OPTIONAL>" \
+  --from-literal=SPLUNK_REST_TOKEN="<SPLUNK_REST_JWT_OR_SAME_AS_SPLUNK_TOKEN>" \
   --from-literal=LLM_API_KEY="EMPTY" \
   --from-literal=WEBHOOK_SECRET="<RANDOM_SHARED_WEBHOOK_SECRET>"
 ```
@@ -88,14 +96,14 @@ kubectl -n ai-netsecops create secret generic ai-netsecops-secrets \
 # 1. Apply On-Prem ConfigMap (do NOT apply configmap-aws-eks.yaml)
 kubectl apply -f k8s/configmap-onprem-jio.yaml
 
-# 2. Deploy all 17 independent agent Deployments + ClusterIP Services
+# 2. Deploy all 17 independent real-time agent Deployments + Services
 kubectl apply -f k8s/agents-deployments.yaml
 
-# 3. Deploy Orchestrator UI + 2Gi PersistentVolumeClaim (/data) + NodePort Service
+# 3. Deploy Orchestrator UI + persistent /data volume + NodePort Service
 kubectl apply -f k8s/orchestrator-onprem-nodeport.yaml
 
-# 4. Verify all 18 pods and PVC are healthy
-kubectl -n ai-netsecops get pvc,pods,svc -o wide
+# 4. Verify all pods and services are healthy
+kubectl -n ai-netsecops get pods,svc -o wide
 ```
 
 Find your assigned `NodePort`:
@@ -103,7 +111,7 @@ Find your assigned `NodePort`:
 kubectl -n ai-netsecops get svc orchestrator-ui -o jsonpath='{.spec.ports[0].nodePort}'; echo
 ```
 
-Open the **100% air-gapped Executive SOC Dashboard** (zero external CDNs):
+Access the **100% air-gapped 5-tab Production SOC UI**:
 - **Dashboard:** `http://<ANY_K8S_NODE_IP>:<NODEPORT>/`
 - **Swagger / OpenAPI:** `http://<ANY_K8S_NODE_IP>:<NODEPORT>/docs`
 - **Health / Readiness:** `http://<ANY_K8S_NODE_IP>:<NODEPORT>/readyz`
@@ -111,45 +119,60 @@ Open the **100% air-gapped Executive SOC Dashboard** (zero external CDNs):
 
 ---
 
-## 5. Enable Event-Driven Splunk Alert Webhooks
+## 5. Rolling Out Image Updates (Zero Data Loss)
 
-Choose either option to register all 17 scheduled Splunk Alert Webhooks:
+All advisories (`/data/advisories.sqlite`) and threat-hunt jobs/schedules (`/data/hunt_jobs.sqlite`) are stored on the persistent `/data` volume, so rolling updates preserve all history:
+
+```bash
+kubectl -n ai-netsecops set image deployment/orchestrator-ui \
+  orchestrator=867169974147.dkr.ecr.ap-south-1.amazonaws.com/salt-typhoon/orchestrator-ui-onprem:2.7.4
+
+kubectl -n ai-netsecops rollout status deployment/orchestrator-ui
+```
+
+---
+
+## 6. Using the Autonomous Threat Hunter (`UC-27`, `UC-28`, `UC-29`)
+
+The Threat Hunter runs directly inside `orchestrator-ui` (no extra pod needed) and is tuned for a **single H100 GPU**:
+1. Open the **Threat Hunter** tab in the UI.
+2. **On-Demand Run:** Select agents (`UC-27`, `UC-28`, `UC-29`), lookback window (`6h`–`168h`), and slice size (`1h`–`6h`), then click **Start Hunt**. Use **Stop Hunt** anytime to halt cleanly after the active GPU slice.
+3. **Daily Automated Run:** Enabled by default at **`02:00 IST`** once every day. Adjust the IST hour, lookback window, or pause/resume in the **Daily Automated Schedule** card and click **Save Schedule**.
+4. **Offline Threat Intel:** Verify the loaded feed counts (Feodo C2, Spamhaus DROP, ET Compromised, Tor Exits, CISA KEV, Jio Prefixes, MITRE Rules) directly on the status strip in the **Threat Hunter** tab.
+5. *(Optional)* If you prefer a dedicated continuous background worker pod instead of running hunts in the orchestrator, deploy `k8s/agent-threat-hunter.yaml`.
+
+---
+
+## 7. Enable Event-Driven Splunk Alert Webhooks (17 Real-Time Agents)
 
 - **Option A — Automatic via UI / REST API (Approach 1):**
-  Open the **Webhooks & Sync** tab in the dashboard, click **Preview Sync (Dry-Run)**, then click **Push Live to Splunk** (requires `SPLUNK_MGMT_URL` and `SPLUNK_REST_TOKEN`).
+  Open the **Agent Coverage** tab, click **Preview Sync**, then click **Sync Alerts to Splunk**.
 - **Option B — Manual / GitOps `savedsearches.conf`:**
-  Generate the file with your actual NodePort or Ingress URL and copy it to `$SPLUNK_HOME/etc/apps/search/local/savedsearches.conf`, then reload Splunk:
   ```bash
   WEBHOOK_BASE_URL="http://<K8S_NODE_OR_INGRESS_IP>:<NODEPORT>" \
     python3 scripts/generate_savedsearches.py
   ```
+  Copy the generated `splunk/savedsearches.conf` to `$SPLUNK_HOME/etc/apps/search/local/savedsearches.conf` and reload Splunk.
 
 ---
 
-## 6. On-the-Fly Agent Factory (New TTPs & Cisco Talos Feeds)
-
-1. Open the **Agent Factory** tab in the dashboard.
-2. Paste a new Cisco Talos advisory, CVE, or customer TTP description and click **Synthesize Agent + Validate SPL via Live Splunk MCP**.
-3. Verify the read-only SPL query and green **`MCP SPL VALIDATED`** badge.
-4. Click **Approve & Activate** to put the agent live immediately (no Docker rebuild) and sync its Splunk Alert Webhook.
-
----
-
-## 7. Quick Verification Checklist
+## 8. Quick Verification Checklist
 
 ```bash
 NODE_URL="http://<K8S_NODE_IP>:<NODEPORT>"
 
-# 1. Verify orchestrator & LLM/Splunk config
+# 1. Verify orchestrator, LLM, and Splunk config
 curl -s "${NODE_URL}/health"
 
-# 2. Test event-driven webhook ingestion (expects 202 Accepted)
+# 2. Verify air-gapped offline threat intel bundle is loaded
+curl -s "${NODE_URL}/threat-intel/status"
+
+# 3. Verify Threat Hunter status & daily IST schedule
+curl -s "${NODE_URL}/hunt/overview"
+
+# 4. Test event-driven webhook ingestion (expects 202 Accepted)
 curl -i -X POST "${NODE_URL}/webhook/splunk/ST-TTP-1" \
   -H "Content-Type: application/json" \
   -H "X-Webhook-Secret: <RANDOM_SHARED_WEBHOOK_SECRET>" \
   -d '{"sid":"poc_smoke_001","search_name":"AI_NetSecOps_ST-TTP-1","result":{"device":"pe-router-mum-01","user":"poc_sim_admin"}}'
-
-# 3. Check webhook audit trail & stored advisories
-curl -s "${NODE_URL}/webhooks?limit=5"
-curl -s "${NODE_URL}/advisories?limit=5"
 ```
